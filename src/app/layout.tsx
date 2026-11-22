@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Special_Elite } from "next/font/google";
+import NavBar, { NavBarFallback } from "@/components/ui/NavBar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,7 +33,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${specialElite.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        {/* NavBar reads the current URL to mark the active link */}
+        <Suspense fallback={<NavBarFallback />}>
+          <NavBar />
+        </Suspense>
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+      </body>
     </html>
   );
 }

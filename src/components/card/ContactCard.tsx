@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from "react";
 import type { Contact, CardState } from "@/types/contact";
 import type { ThresholdConfig } from "@/types/settings";
 import { getCardState, daysSinceContact } from "@/lib/aging";
@@ -68,24 +69,29 @@ export default function ContactCard({
 
   return (
     <article
-      role="button"
-      tabIndex={isActive ? 0 : -1}
-      aria-label={`${contact.name}${contact.institution ? `, ${contact.institution}` : ""}. ${roleLabel}. Last contact ${daysLabel}. State: ${meta.label}.`}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick?.();
-        }
-      }}
+      // Only behaves like a button when there is somewhere to go
+      {...(onClick
+        ? {
+            role: "button" as const,
+            tabIndex: isActive ? 0 : -1,
+            "aria-label": `${contact.name}${contact.institution ? `, ${contact.institution}` : ""}. ${roleLabel}. Last contact ${daysLabel}. State: ${meta.label}. Press Enter to open.`,
+            onClick,
+            onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            },
+          }
+        : {})}
       /* Layout — physical index card proportions (roughly 5×3 inches) */
       className={[
-        "relative w-[420px] h-[260px]",
+        // Fills its container (up to 420px) so it fits narrow phone screens
+        "relative w-full h-[260px]",
         "rounded-sm",
         "card-paper",
         meta.glowClass,
-        "select-none cursor-pointer",
-        "transition-all duration-300",
+        onClick ? "select-none cursor-pointer" : "select-none",
         isActive ? "opacity-100" : "opacity-80 pointer-events-none",
       ].join(" ")}
     >

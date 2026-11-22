@@ -1,95 +1,132 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Contact } from "@/types/contact";
 import type { ThresholdConfig } from "@/types/settings";
 import ContactCard from "@/components/card/ContactCard";
+import { playFlipClick } from "@/lib/sound";
 
-type FlipDirection = "forward" | "back" | null;
+/** How long each half of a flip lasts. The CSS reads this through --flip-ms. */
+const FLIP_MS = 150;
+
+type Direction = "forward" | "back";
+/** idle → old card turns away ("out") → new card turns toward you ("in") → idle */
+type Phase = "idle" | "out" | "in";
 
 interface CardStackProps {
   contacts: Contact[];
   config: ThresholdConfig;
-  /** Called when the front card is clicked/activated */
+  /** Start on this card if it is in the list (used when coming back from a detail page) */
+  initialContactId?: string;
+  /** Called when the front card is clicked or activated with Enter */
   onCardClick?: (contact: Contact) => void;
+  /** Called whenever a flip lands on a new card */
+  onActiveChange?: (contact: Contact) => void;
 }
+
+const NAV_BUTTON =
+  "flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(245,240,232,0.5)] " +
+  "bg-[rgba(245,240,232,0.06)] text-2xl leading-none text-[#f5f0e8] transition-transform " +
+  "hover:scale-110 hover:bg-[rgba(245,240,232,0.12)] active:scale-95 " +
+  "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100";
 
 export default function CardStack({
   contacts,
   config,
+  initialContactId,
   onCardClick,
+  onActiveChange,
 }: CardStackProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [flipDir, setFlipDir] = useState<FlipDirection>(null);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [displayIndex, setDisplayIndex] = useState(0); // index shown during animation
+  const count = contacts.length;
+
+  const [shown, setShown] = useState(() => {
+    const found = initialContactId
+      ? contacts.findIndex((c) => c.id === initialContactId)
+      : -1;
+    return found >= 0 ? found : 0;
+  });
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [direction, setDirection] = useState<Direction>("forward");
+
   const containerRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
 
-  const goTo = useCallback(
-    (dir: "forward" | "back") => {
-      if (isAnimating || contacts.length <= 1) return;
+  // If the list got shorter, never point past the end
+  const index = Math.min(shown, Math.max(count - 1, 0));
 
-      const next =
-        dir === "forward"
-          ? (currentIndex + 1) % contacts.length
-          : (currentIndex - 1 + contacts.length) % contacts.length;
+  // Stop any half-finished flip if the stack goes away
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((id) => window.clearTimeout(id));
+  }, []);
 
-      setFlipDir(dir);
-      setIsAnimating(true);
+  const flip = useCallback(
+    (dir: Direction) => {
+      if (phase !== "idle" || count <= 1) return;
 
-      // Halfway through: swap the card being shown
-      const swapTimer = setTimeout(() => {
-        setDisplayIndex(next);
-      }, 160); // half of 320ms animation
+      const next = (index + (dir === "forward" ? 1 : count - 1)) % count;
+      const reduceMotion =
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
-      // End of animation
-      const doneTimer = setTimeout(() => {
-        setCurrentIndex(next);
-        setFlipDir(null);
-        setIsAnimating(false);
-      }, 320);
+      setDirection(dir);
+      playFlipClick();
 
-      return () => {
-        clearTimeout(swapTimer);
-        clearTimeout(doneTimer);
-      };
+      if (reduceMotion) {
+        setShown(next);
+        onActiveChange?.(contacts[next]);
+        return;
+      }
+
+      setPhase("out");
+      timers.current.push(
+        window.setTimeout(() => {
+          setShown(next);
+          setPhase("in");
+          onActiveChange?.(contacts[next]);
+        }, FLIP_MS),
+        window.setTimeout(() => setPhase("idle"), FLIP_MS * 2)
+      );
     },
-    [isAnimating, contacts.length, currentIndex]
+    [phase, count, index, contacts, onActiveChange]
   );
 
-  // Keyboard navigation
+  // Left and right arrow keys flip the cards. They work when focus is on the
+  // card file or on a blank part of the page, but never while someone is
+  // typing in the search box or another field.
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      // Only respond when focus is inside the card area or on the container
-      if (!containerRef.current?.contains(document.activeElement)) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        e.preventDefault();
-        goTo("forward");
-      }
-      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault();
-        goTo("back");
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const active = document.activeElement;
+      const insideStack = containerRef.current?.contains(active) ?? false;
+      const onBlankPage = active === null || active === document.body;
+      if (!insideStack && !onBlankPage) return;
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        flip("forward");
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        flip("back");
       }
     };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [goTo]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [flip]);
 
   // ── Empty state ────────────────────────────────────────────────────
-  if (contacts.length === 0) {
+  if (count === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20">
+      <div className="flex flex-col items-center justify-center gap-4 py-16">
         <div
-          className="text-5xl opacity-30"
+          className="text-5xl opacity-60"
           aria-hidden="true"
           style={{ filter: "drop-shadow(0 0 8px #f59e0b)" }}
         >
           🔥
         </div>
-        <p
-          className="font-typewriter text-lg text-center max-w-xs"
-          style={{ color: "rgba(245,240,232,0.5)" }}
-        >
+        <p className="font-typewriter text-muted max-w-xs text-center text-lg">
           Your card file is empty.
           <br />
           Add your first contact to get started.
@@ -98,156 +135,97 @@ export default function CardStack({
     );
   }
 
-  // ── Which animation class to apply to the front card ──────────────
-  const animClass =
-    flipDir === "forward"
-      ? isAnimating && displayIndex !== currentIndex
-        ? "card-flip-exit-forward"
-        : "card-flip-enter-forward"
-      : flipDir === "back"
-        ? isAnimating && displayIndex !== currentIndex
-          ? "card-flip-exit-back"
-          : "card-flip-enter-back"
+  const visible = contacts[index];
+  const animationClass =
+    phase === "out"
+      ? `card-flip-out-${direction}`
+      : phase === "in"
+        ? `card-flip-in-${direction}`
         : "";
-
-  const visibleContact = contacts[displayIndex];
-  const hasPrev = contacts.length > 1;
-  const hasNext = contacts.length > 1;
 
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center gap-8 select-none"
+      role="group"
       aria-label="Contact card file"
+      className="flex flex-col items-center gap-6 select-none"
     >
-      {/* ── Counter ─────────────────────────────────────────────────── */}
+      {/* Screen readers hear which card is showing; sighted users see the counter below */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {visible.name}, card {index + 1} of {count}
+      </p>
       <p
-        className="font-typewriter text-sm tracking-widest uppercase"
-        style={{ color: "rgba(245,240,232,0.4)" }}
-        aria-live="polite"
-        aria-atomic="true"
+        className="font-typewriter text-muted text-sm uppercase tracking-widest"
+        aria-hidden="true"
       >
-        {currentIndex + 1} / {contacts.length}
+        {index + 1} / {count}
       </p>
 
-      {/* ── Stage ───────────────────────────────────────────────────── */}
-      <div className="relative flex items-center justify-center gap-6">
-        {/* Previous button */}
+      {/* Phones: card on top, buttons underneath. Wider screens: buttons either side. */}
+      <div className="grid grid-cols-2 items-center gap-x-6 gap-y-5 sm:grid-cols-[auto_auto_auto]">
         <button
+          type="button"
           aria-label="Previous card"
-          onClick={() => goTo("back")}
-          disabled={!hasPrev || isAnimating}
-          className={[
-            "flex items-center justify-center",
-            "w-10 h-10 rounded-full",
-            "text-xl leading-none",
-            "transition-all duration-150",
-            "disabled:opacity-20 disabled:cursor-not-allowed",
-            "hover:scale-110 active:scale-95",
-          ].join(" ")}
-          style={{
-            background: "rgba(245,240,232,0.06)",
-            border: "1px solid rgba(245,240,232,0.15)",
-            color: "rgba(245,240,232,0.7)",
-          }}
+          onClick={() => flip("back")}
+          disabled={count <= 1}
+          className={`${NAV_BUTTON} order-2 justify-self-end sm:order-1 sm:justify-self-auto`}
         >
-          ‹
+          <span aria-hidden="true">‹</span>
         </button>
 
-        {/* Card stack area */}
+        {/* The Rolodex: stacked cards threaded on a spindle */}
         <div
-          className="relative"
-          style={{
-            width: 420,
-            height: 290, // card height + spindle rod
-          }}
+          className="relative order-1 col-span-2 h-[290px] w-[min(420px,calc(100vw-2rem))] sm:order-2 sm:col-span-1"
+          style={{ "--flip-ms": `${FLIP_MS}ms` } as CSSProperties}
         >
-          {/* Depth shadow cards (decorative, non-interactive) */}
-          {contacts.length > 2 && (
+          {count > 2 && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 card-paper rounded-sm card-stack-shadow-2"
+              className="card-paper card-stack-shadow-2 absolute inset-x-0 top-0 h-[260px] rounded-sm"
               style={{ zIndex: 0 }}
             />
           )}
-          {contacts.length > 1 && (
+          {count > 1 && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 card-paper rounded-sm card-stack-shadow-1"
+              className="card-paper card-stack-shadow-1 absolute inset-x-0 top-0 h-[260px] rounded-sm"
               style={{ zIndex: 1 }}
             />
           )}
 
-          {/* Spindle rod — horizontal bar through the hole-punch */}
+          {/* Spindle rod, through the hole punch */}
           <div
             aria-hidden="true"
-            className="absolute spindle-rod"
-            style={{
-              top: 20,         // aligns with hole-punch centre (top:13px + ~7px offset)
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: 460,      // wider than card
-              height: 8,
-              zIndex: 10,
-            }}
+            className="spindle-rod absolute"
+            style={{ top: 17, left: -8, right: -8, height: 8, zIndex: 10 }}
           />
 
-          {/* The active front card */}
+          {/* The front card, turning on the spindle */}
           <div
-            className={`absolute inset-0 ${animClass}`}
-            style={{
-              zIndex: 5,
-              transformOrigin: "center",
-              willChange: "transform, opacity",
-            }}
-            onAnimationEnd={() => {
-              // After enter animation completes, clear the class
-              if (
-                animClass === "card-flip-enter-forward" ||
-                animClass === "card-flip-enter-back"
-              ) {
-                setFlipDir(null);
-              }
-            }}
+            className={`absolute inset-x-0 top-0 ${animationClass}`}
+            style={{ zIndex: 5, willChange: "transform, opacity" }}
           >
             <ContactCard
-              contact={visibleContact}
+              contact={visible}
               config={config}
-              isActive={true}
-              onClick={() => onCardClick?.(visibleContact)}
+              onClick={onCardClick ? () => onCardClick(visible) : undefined}
             />
           </div>
         </div>
 
-        {/* Next button */}
         <button
+          type="button"
           aria-label="Next card"
-          onClick={() => goTo("forward")}
-          disabled={!hasNext || isAnimating}
-          className={[
-            "flex items-center justify-center",
-            "w-10 h-10 rounded-full",
-            "text-xl leading-none",
-            "transition-all duration-150",
-            "disabled:opacity-20 disabled:cursor-not-allowed",
-            "hover:scale-110 active:scale-95",
-          ].join(" ")}
-          style={{
-            background: "rgba(245,240,232,0.06)",
-            border: "1px solid rgba(245,240,232,0.15)",
-            color: "rgba(245,240,232,0.7)",
-          }}
+          onClick={() => flip("forward")}
+          disabled={count <= 1}
+          className={`${NAV_BUTTON} order-3 justify-self-start sm:justify-self-auto`}
         >
-          ›
+          <span aria-hidden="true">›</span>
         </button>
       </div>
 
-      {/* Keyboard hint */}
-      <p
-        className="text-xs tracking-wide"
-        style={{ color: "rgba(245,240,232,0.25)" }}
-      >
-        ← → arrow keys to flip
+      <p className="text-faint hidden text-xs tracking-wide sm:block">
+        Use the ← and → arrow keys to flip through your cards
       </p>
     </div>
   );

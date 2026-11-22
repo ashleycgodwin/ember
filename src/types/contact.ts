@@ -30,6 +30,28 @@ export interface Contact {
   updatedAt: string;
 }
 
+/** What the form hands to createContact: everything except the auto-generated fields */
+export type ContactInput = Omit<Contact, "id" | "createdAt" | "updatedAt">;
+
+/** Role types in the order they appear in dropdowns and Settings */
+export const ROLE_TYPES: RoleType[] = [
+  "advisor_pi",
+  "committee_member",
+  "mentor",
+  "target_company",
+  "hiring_manager_recruiter",
+  "collaborator",
+  "letter_writer",
+  "conference_contact",
+];
+
+export const RECRUITER_MODES: RecruiterMode[] = ["active", "maintaining"];
+
+export const RECRUITER_MODE_LABELS: Record<RecruiterMode, string> = {
+  active: "Actively job searching",
+  maintaining: "Maintaining the relationship",
+};
+
 /** Human-readable label for each role type */
 export const ROLE_LABELS: Record<RoleType, string> = {
   advisor_pi: "Advisor / PI",

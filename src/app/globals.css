@@ -16,10 +16,16 @@
   --card-edge:       #e0d8cc;
   --card-shadow:     rgba(0, 0, 0, 0.7);
 
-  /* Ink — dark brown, not pure black, for that typewriter feel */
+  /* Ink — dark brown, not pure black, for that typewriter feel.
+     All three pass WCAG AA (4.5:1) on the cream card. */
   --ink-primary:     #1c1410;
   --ink-secondary:   #4a3c2e;
-  --ink-tertiary:    #7a6b5a;
+  --ink-tertiary:    #65574a;
+
+  /* Text on the dark background — all pass WCAG AA on --bg and --bg-surface */
+  --text:            #f5f0e8;
+  --text-muted:      rgba(245, 240, 232, 0.78);
+  --text-faint:      rgba(245, 240, 232, 0.62);
 
   /* Glow colours per card state — all amber-warm to start */
   --glow-glowing:    #f59e0b;   /* amber-400  */
@@ -49,18 +55,21 @@ html, body {
 
 body {
   background-color: var(--bg);
-  color: var(--card-cream);
+  color: var(--text);
   font-family: var(--font-geist-sans, system-ui, sans-serif);
-  /* Subtle wood-grain noise overlay */
+  overflow-x: clip;
+  /* Soft warm light pooling in the corners */
   background-image:
     radial-gradient(ellipse at 20% 80%, rgba(80, 45, 10, 0.18) 0%, transparent 60%),
     radial-gradient(ellipse at 80% 20%, rgba(60, 30, 5, 0.12) 0%, transparent 50%);
 }
 
-/* ─── Typewriter font utility ─────────────────────────────────────── */
+/* ─── Text helpers ────────────────────────────────────────────────── */
 .font-typewriter {
   font-family: var(--font-special-elite, 'Courier New', monospace);
 }
+.text-muted { color: var(--text-muted); }
+.text-faint { color: var(--text-faint); }
 
 /* ─── Card paper texture ──────────────────────────────────────────── */
 /*
@@ -70,9 +79,7 @@ body {
 .card-paper {
   background-color: var(--card-cream);
   background-image:
-    /* paper grain */
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
-    /* horizontal ruled lines — every 28px */
     repeating-linear-gradient(
       to bottom,
       transparent 0px,
@@ -125,54 +132,50 @@ body {
   box-shadow:
     var(--glow-size-ash) var(--glow-ash),
     0 4px 12px rgba(0, 0, 0, 0.4);
-  filter: grayscale(0.6) brightness(0.88);
 }
 
-/* ─── State badge colours ─────────────────────────────────────────── */
-.badge-glowing   { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-.badge-warm      { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
-.badge-cooling   { background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; }
-.badge-smoldering{ background: #faf5f0; color: #7c2d12; border: 1px solid #c4a882; opacity: 0.85; }
-.badge-ash       { background: #f4f4f5; color: #71717a; border: 1px solid #d4d4d8; filter: grayscale(0.5); }
+/* ─── State badge colours (each pair passes WCAG AA) ──────────────── */
+.badge-glowing    { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.badge-warm       { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+.badge-cooling    { background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; }
+.badge-smoldering { background: #faf5f0; color: #7c2d12; border: 1px solid #c4a882; }
+.badge-ash        { background: #f4f4f5; color: #52525b; border: 1px solid #d4d4d8; }
 
 /* ─── Flip animation ──────────────────────────────────────────────── */
-@keyframes card-flip-out {
-  0%   { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
-  45%  { transform: perspective(900px) rotateY(90deg);  opacity: 0.4; }
-  50%  { transform: perspective(900px) rotateY(90deg);  opacity: 0;   }
-  100% { transform: perspective(900px) rotateY(90deg);  opacity: 0; }
+/*
+   A flip is two quick halves: the old card turns edge-on ("out"), then the
+   new card turns face-on ("in"). --flip-ms is set from CardStack.tsx.
+*/
+@keyframes flip-out-forward {
+  from { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
+  to   { transform: perspective(900px) rotateY(90deg);  opacity: 0.15; }
+}
+@keyframes flip-in-forward {
+  from { transform: perspective(900px) rotateY(-90deg); opacity: 0.15; }
+  to   { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
+}
+@keyframes flip-out-back {
+  from { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
+  to   { transform: perspective(900px) rotateY(-90deg); opacity: 0.15; }
+}
+@keyframes flip-in-back {
+  from { transform: perspective(900px) rotateY(90deg);  opacity: 0.15; }
+  to   { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
 }
 
-@keyframes card-flip-in {
-  0%   { transform: perspective(900px) rotateY(-90deg); opacity: 0; }
-  50%  { transform: perspective(900px) rotateY(-90deg); opacity: 0; }
-  55%  { transform: perspective(900px) rotateY(-90deg); opacity: 0.4; }
-  100% { transform: perspective(900px) rotateY(0deg);   opacity: 1; }
-}
+.card-flip-out-forward { animation: flip-out-forward var(--flip-ms, 150ms) ease-in  forwards; }
+.card-flip-in-forward  { animation: flip-in-forward  var(--flip-ms, 150ms) ease-out forwards; }
+.card-flip-out-back    { animation: flip-out-back    var(--flip-ms, 150ms) ease-in  forwards; }
+.card-flip-in-back     { animation: flip-in-back     var(--flip-ms, 150ms) ease-out forwards; }
 
-@keyframes card-flip-out-back {
-  0%   { transform: perspective(900px) rotateY(0deg);    opacity: 1; }
-  45%  { transform: perspective(900px) rotateY(-90deg);  opacity: 0.4; }
-  100% { transform: perspective(900px) rotateY(-90deg);  opacity: 0; }
-}
-
-@keyframes card-flip-in-back {
-  0%   { transform: perspective(900px) rotateY(90deg);   opacity: 0; }
-  55%  { transform: perspective(900px) rotateY(90deg);   opacity: 0.4; }
-  100% { transform: perspective(900px) rotateY(0deg);    opacity: 1; }
-}
-
-.card-flip-exit-forward {
-  animation: card-flip-out 0.32s ease-in forwards;
-}
-.card-flip-enter-forward {
-  animation: card-flip-in  0.32s ease-out forwards;
-}
-.card-flip-exit-back {
-  animation: card-flip-out-back 0.32s ease-in forwards;
-}
-.card-flip-enter-back {
-  animation: card-flip-in-back  0.32s ease-out forwards;
+/* People who ask their device for less motion get an instant swap */
+@media (prefers-reduced-motion: reduce) {
+  .card-flip-out-forward,
+  .card-flip-in-forward,
+  .card-flip-out-back,
+  .card-flip-in-back {
+    animation: none;
+  }
 }
 
 /* ─── Spindle ─────────────────────────────────────────────────────── */
@@ -189,9 +192,9 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 2px #000 inset;
 }
 
-/* ─── Focus ring — WCAG compliant ────────────────────────────────── */
+/* ─── Focus ring — visible on dark and on cream ───────────────────── */
 :focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid #fbbf24;
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -205,3 +208,53 @@ body {
   box-shadow: 0 2px 4px rgba(0,0,0,0.4);
   transform: translateY(12px) translateX(-4px) rotate(-3deg);
 }
+
+/* ─── Panels, forms, dialogs ──────────────────────────────────────── */
+.ember-panel {
+  background: var(--bg-surface);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 6px;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.08);
+}
+
+.field-control {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid rgba(245, 240, 232, 0.5);
+  border-radius: 4px;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color-scheme: dark;
+}
+.field-control::placeholder { color: var(--text-faint); }
+.field-control[aria-invalid="true"] { border-color: #fca5a5; }
+
+/* We draw our own clear button on the search box */
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+
+dialog.modal {
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 6px;
+  padding: 0;
+  margin: auto;
+  width: min(28rem, calc(100vw - 2rem));
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+}
+dialog.modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+
+/* "Skip to content" appears only when a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  background: #fbbf24;
+  color: #1c1410;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.skip-link:focus { top: 0.5rem; }

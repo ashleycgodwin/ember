@@ -38,7 +38,7 @@ src/
     card/
       ContactCard.tsx     visual card — receives Contact + CardState as props
       CardStack.tsx       Rolodex animation shell
-      CardStackClient.tsx client boundary wrapper (defers new Date() to browser)
+      CardFile.tsx        main screen: search box, Add button, CardStack, Ashes note
     contact/
       ContactForm.tsx     add/edit form
       ContactDetail.tsx   read-only detail view
@@ -199,11 +199,15 @@ Displays: name (typewriter font), institution, role type label, field, card stat
 
 Client Component. Accepts `contacts: Contact[]`, `config: ThresholdConfig`, `onCardClick?: (contact) => void`.
 
-Maintains `currentIndex` / `displayIndex` state. CSS flip animation (`perspective rotateY`) driven by `flipDir` state, split into exit and enter keyframes for both directions. Two decorative behind-stack shadow cards. Spindle rod overlaid at hole-punch position. ‹/› nav buttons. Keyboard: ArrowLeft/ArrowRight/ArrowUp/ArrowDown via window listener scoped to container focus. `aria-live` counter. Empty state message.
+Tracks which card is showing plus a flip phase (`idle` → `out` → `in`). Each half of a flip is 150 ms: the old card turns edge-on, then the new card turns face-on, with a soft generated click (`src/lib/sound.ts`). Reduced-motion users get an instant swap. Two decorative cards behind the front one, and a spindle rod through the hole punch. Previous/next buttons sit beside the card on wide screens and below it on phones. Keyboard: ArrowLeft/ArrowRight flip the stack whenever focus is inside it or on a blank part of the page, never while typing in a field. Screen readers hear "Name, card N of M". Empty state message. Can start on a given card (`initialContactId`) so Back from a detail page returns to the same place.
 
-### `CardStackClient`
+### `CardFile`
 
-Client Component wrapper. Uses `useSyncExternalStore` to detect client vs. server (lint-clean, no setState-in-effect). Renders a skeleton during SSR, then mounts `CardStack` after hydration. Passes `key={contacts.length}` to reset CardStack state when the list changes.
+Client Component for the main screen. Hides Ash contacts, filters by name or field (case-insensitive), shows "No contacts match your search." when nothing matches, and links to The Ashes when some cards are dormant.
+
+### `ClientOnly`
+
+Holds back anything that reads localStorage or today's date until the page is running in the browser. Every page that shows contact data wraps its content in this.
 
 ### `ContactForm`
 
@@ -263,7 +267,7 @@ If a URL like `/contacts/[id]` is visited with a stale or invalid ID (e.g. after
 
 ### Client-only APIs during SSR
 
-`CardStackClient` uses `useSyncExternalStore` to gate any `new Date()` computation behind hydration. `useContacts` and `useThresholds` only read `localStorage` inside effects (after mount), never during SSR. This prevents Next.js 16's prerender from encountering runtime-only APIs.
+Next.js 16 refuses to pre-build a page that reads the current time, and the server has no `localStorage`. So `useContacts` and `useThresholds` read through `useSyncExternalStore` (the server sees an empty list and the default thresholds), and every page wraps its content in `ClientOnly`, which renders nothing date-dependent until the browser takes over.
 
 ---
 
