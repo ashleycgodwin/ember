@@ -25,7 +25,7 @@ src/
     useContacts.ts        reactive CRUD over contacts
     useThresholds.ts      reactive read/write of threshold config
   app/
-    page.tsx              → redirects to /contacts
+    (no page.tsx: next.config.ts redirects / to /contacts before any page renders)
     contacts/
       page.tsx            CardStack + SearchBar (Client Component shell)
       [id]/page.tsx       ContactDetail
@@ -233,7 +233,7 @@ Lists Ash contacts. "Rekindle" button calls `logInteraction`, moving the card ba
 
 | Route | Component | Notes |
 |---|---|---|
-| `/` | redirect → `/contacts` | |
+| `/` | redirect → `/contacts` | Done in `next.config.ts` `redirects()`, 307, no page file |
 | `/contacts` | `CardStack` + `SearchBar` | Client Component |
 | `/contacts/new` | `ContactForm` | Client Component |
 | `/contacts/[id]` | `ContactDetail` | reads from localStorage via hook |

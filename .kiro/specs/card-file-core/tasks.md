@@ -12,53 +12,86 @@ Implements Ember's MVP card file: contact CRUD, Rolodex card stack view, card ag
 {
   "waves": [
     {
-      "wave": 1,
-      "tasks": ["1", "7", "13", "19"],
-      "description": "Independent foundation: types, UI primitives, root redirect, layout nav"
+      "id": 0,
+      "tasks": [
+        "1",
+        "7",
+        "13",
+        "19"
+      ]
     },
     {
-      "wave": 2,
-      "tasks": ["2", "4"],
-      "description": "Depends on types (task 1): threshold module and localStorage helpers"
+      "id": 1,
+      "tasks": [
+        "2",
+        "4"
+      ]
     },
     {
-      "wave": 3,
-      "tasks": ["3", "5", "6"],
-      "description": "Depends on types + threshold module (tasks 1-2): aging, useContacts, useThresholds"
+      "id": 2,
+      "tasks": [
+        "3",
+        "5",
+        "6"
+      ]
     },
     {
-      "wave": 4,
-      "tasks": ["8", "10"],
-      "description": "Depends on types + lib (tasks 1-3): ContactForm and ContactCard"
+      "id": 3,
+      "tasks": [
+        "8",
+        "10"
+      ]
     },
     {
-      "wave": 5,
-      "tasks": ["9", "11"],
-      "description": "Depends on hooks + form/card (tasks 4-8, 10): new contact page and CardStack"
+      "id": 4,
+      "tasks": [
+        "9",
+        "11"
+      ]
     },
     {
-      "wave": 6,
-      "tasks": ["12", "14", "18"],
-      "description": "Depends on hooks + CardStack (tasks 5-6, 10-11): contacts index, ContactDetail, SettingsForm"
+      "id": 5,
+      "tasks": [
+        "12",
+        "14",
+        "18"
+      ]
     },
     {
-      "wave": 7,
-      "tasks": ["15", "16", "17"],
-      "description": "Depends on wave 6 components: detail page, edit page, AshesList"
+      "id": 6,
+      "tasks": [
+        "15",
+        "16",
+        "17"
+      ]
     },
     {
-      "wave": 8,
-      "tasks": ["20"],
-      "description": "Polish: depends on card components being in place (tasks 10-11)"
+      "id": 7,
+      "tasks": [
+        "20"
+      ]
     },
     {
-      "wave": 9,
-      "tasks": ["21"],
-      "description": "Verification pass: depends on all tasks"
+      "id": 8,
+      "tasks": [
+        "21"
+      ]
     }
   ]
 }
 ```
+
+Tasks in the same wave do not depend on each other, so they can run in any order. A wave starts only after the one before it is done.
+
+- Wave 0: types, UI building blocks, the root redirect and the navigation, which need nothing else.
+- Wave 1: the threshold module and the localStorage helpers, which need the types.
+- Wave 2: card aging and the two data hooks.
+- Wave 3: the contact form and the card visual.
+- Wave 4: the new-contact page and the card stack.
+- Wave 5: the card file page, the contact detail view and the settings form.
+- Wave 6: the detail page, the edit page and The Ashes.
+- Wave 7: final visual polish.
+- Wave 8: the full acceptance check, which needs everything.
 
 ---
 
@@ -150,7 +183,7 @@ Implements Ember's MVP card file: contact CRUD, Rolodex card stack view, card ag
   - Verify: Contacts added in task 9 appear here; search filters correctly
 
 - [x] 13. Update root page to redirect
-  - 13.1 Update `src/app/page.tsx` to redirect to `/contacts`
+  - 13.1 Redirect `/` to `/contacts` with a `redirects()` entry in `next.config.ts` (not a `redirect()` call in a page, which raises a NEXT_REDIRECT error while rendering)
   - Verify: Navigate to `/` → lands on `/contacts`
 
 - [x] 14. Build ContactDetail
@@ -196,7 +229,7 @@ Implements Ember's MVP card file: contact CRUD, Rolodex card stack view, card ag
   - 20.3 Verify Special Elite (typewriter) and Geist Sans fonts load correctly
   - Verify: App looks intentional; card states are clearly differentiated at a glance
 
-- [ ] 21. Run full acceptance criteria check
+- [x] 21. Run full acceptance criteria check
   - 21.1 Work through every "Acceptance criteria" bullet in `requirements.md` manually in the browser
   - 21.2 Note any failures and fix them
   - 21.3 `npm run build` → zero errors; `npm run lint` → zero warnings or errors; `npm test` → all tests pass
@@ -208,7 +241,7 @@ Implements Ember's MVP card file: contact CRUD, Rolodex card stack view, card ag
 
 - Tasks 1–3 (types, thresholds, aging) are the pure-logic foundation. They have no UI dependencies and can be unit-tested in isolation before any component work starts.
 - Tasks 10–11 (`ContactCard` and `CardStack`) are already partially implemented as part of the Rolodex visual styling work. Review the existing implementations before re-doing them. Task 20 may be a quick verification rather than new work.
-- Tasks 1–20 are built. Task 21 stays open on purpose: the automated parts are done (build, lint, 67 tests, every route responds), but the hand-test pass in a real browser (21.1 and 21.2) still needs a person. Check the sound, the flip feel and the glow on a real screen.
+- All 21 tasks are complete. The automated checks (build, lint, tests, every route responding) passed, and the founder finished the hand-test pass in a real browser.
 - The demo cards that used to be on the home page are gone. `/` now redirects to `/contacts`, which starts empty until you add contacts.
 - Card state is **never stored** — computed on every render. Any implementation that saves `cardState` to `localStorage` is incorrect.
 - The recruiter mode sub-threshold uses two separate keys in `ThresholdConfig` (`hiring_manager_recruiter_active` and `hiring_manager_recruiter_maintaining`), not a nested object.
