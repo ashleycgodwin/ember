@@ -97,7 +97,7 @@ export default function ContactCard({
     >
       {/* ── Top strip: name tab (like the coloured tab on a real card) ── */}
       <div
-        className="absolute top-0 left-0 right-0 h-[36px] flex items-center px-4 gap-2 rounded-t-sm"
+        className="absolute top-[32px] left-0 right-0 h-[36px] flex items-center px-4 gap-2"
         style={{
           background:
             state === "glowing"
@@ -109,6 +109,7 @@ export default function ContactCard({
                   : state === "smoldering"
                     ? "linear-gradient(to right, #fdf2ea, #e5c9ad)"
                     : "linear-gradient(to right, #f4f4f5, #e4e4e7)",
+          borderTop: "1px solid var(--card-rule)",
           borderBottom: "1px solid var(--card-rule)",
         }}
       >
@@ -129,8 +130,8 @@ export default function ContactCard({
         </span>
       </div>
 
-      {/* ── Card body — starts below the tab ── */}
-      <div className="absolute inset-0 top-[37px] px-[60px] pt-3 pb-4 flex flex-col gap-1.5">
+      {/* ── Card body — starts below the tab (the spindle rod and hole punch sit above it) ── */}
+      <div className="absolute inset-0 top-[69px] px-[60px] pt-3 pb-4 flex flex-col gap-1.5">
         {/* Role type */}
         <p
           className="text-[11px] uppercase tracking-widest font-semibold"

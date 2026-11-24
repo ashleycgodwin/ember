@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run related tests when a lib file is saved",
+      "trigger": "PostFileSave",
+      "matcher": "src/lib/.*\\.tsx?$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file in src/lib was just saved. Run only the tests related to that saved file, once, not in watch mode: npx vitest related <path of the saved file> --run. If every related test passes, reply with a single short line saying so. If any fail, explain in plain English for a non-technical founder: which test failed, what rule that test protects, and the most likely cause in the file that was just saved. If no related tests exist for the file, say so in one line. Do not edit any files; only report."
+      }
+    }
+  ]
+}
