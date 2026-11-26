@@ -8,12 +8,14 @@ import { daysSinceContact, getCardState } from "@/lib/aging";
 import { ROLE_LABELS } from "@/types/contact";
 import { setCardFocus } from "@/lib/cardFocus";
 import Button from "@/components/ui/Button";
+import { useResurrectPanel } from "@/hooks/useResurrectPanel";
 
 /** The Ashes: connections that have gone quiet, each one a click away from glowing again */
 export default function AshesList() {
   const { contacts, logInteraction } = useContacts();
   const { config } = useThresholds();
   const [message, setMessage] = useState("");
+  const { openResurrect, resurrectPanel } = useResurrectPanel();
 
   const dormant = useMemo(
     () =>
@@ -25,6 +27,7 @@ export default function AshesList() {
 
   return (
     <div className="flex flex-col gap-6">
+      {resurrectPanel}
       <p role="status" className="min-h-5 text-sm text-amber-200">
         {message}
       </p>
@@ -58,6 +61,13 @@ export default function AshesList() {
                 </p>
               </div>
 
+              <div className="flex flex-wrap gap-2">
+              <Button
+                aria-label={`Resurrect ${contact.name}`}
+                onClick={(e) => openResurrect(contact, e.currentTarget)}
+              >
+                Resurrect
+              </Button>
               <Button
                 aria-label={`Rekindle ${contact.name}`}
                 onClick={() => {
@@ -68,6 +78,7 @@ export default function AshesList() {
               >
                 Rekindle
               </Button>
+              </div>
             </li>
           ))}
         </ul>

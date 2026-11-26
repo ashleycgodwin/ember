@@ -1,0 +1,437 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Install `@anthropic-ai/sdk` and `server-only`": [
+      {
+        "executionId": "e7613691-fbf1-495b-8744-fa65bbaf4e52",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559604496
+      },
+      {
+        "executionId": "e7613691-fbf1-495b-8744-fa65bbaf4e52",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559701806
+      }
+    ],
+    "1.2 Create `.env.example` and check `.env.local` is ignored": [
+      {
+        "executionId": "e7613691-fbf1-495b-8744-fa65bbaf4e52",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559604987
+      },
+      {
+        "executionId": "e7613691-fbf1-495b-8744-fa65bbaf4e52",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559702182
+      }
+    ],
+    "1. Install packages and add the environment example file": [
+      {
+        "executionId": "e7613691-fbf1-495b-8744-fa65bbaf4e52",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559702216
+      }
+    ],
+    "2.1 Create `src/types/resurrect.ts`": [
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559831960
+      },
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559864944
+      }
+    ],
+    "2.2 Create `src/lib/resurrectTemplate.ts`": [
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559881256
+      },
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559985473
+      },
+      {
+        "executionId": "b14c01c3-daa2-4cc7-a331-6e80108608f7",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560273678
+      },
+      {
+        "executionId": "b14c01c3-daa2-4cc7-a331-6e80108608f7",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560330568
+      }
+    ],
+    "2.3 Write property and boundary tests for the template drafter": [
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559990846
+      },
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560162570
+      }
+    ],
+    "2.4 Write property tests for the greeting and tone resolution": [
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795559991390
+      },
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560162671
+      }
+    ],
+    "2. Build the shared types and the template drafter": [
+      {
+        "executionId": "22d446b6-74d0-4f40-a7c0-aa3893b4542f",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560162698
+      }
+    ],
+    "3.1 Create `src/lib/resurrect.ts`": [
+      {
+        "executionId": "e3f0a270-d5a1-40ee-af70-e70d2b70fe01",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560778975
+      },
+      {
+        "executionId": "e3f0a270-d5a1-40ee-af70-e70d2b70fe01",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560829451
+      }
+    ],
+    "3.2 Write tests for the helpers": [
+      {
+        "executionId": "e3f0a270-d5a1-40ee-af70-e70d2b70fe01",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560835988
+      },
+      {
+        "executionId": "e3f0a270-d5a1-40ee-af70-e70d2b70fe01",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560887049
+      }
+    ],
+    "3. Build the client-side helpers": [
+      {
+        "executionId": "e3f0a270-d5a1-40ee-af70-e70d2b70fe01",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560887107
+      }
+    ],
+    "4.1 Create `src/lib/claude.ts` (basics only)": [
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795560967183
+      },
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561020426
+      }
+    ],
+    "4.2 Create `src/lib/resurrectDraft.ts` (safety check and example drafts only)": [
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561025669
+      },
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561088023
+      },
+      {
+        "executionId": "0f3a016c-0949-4ceb-9713-53fedb3fff1c",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795566199214
+      },
+      {
+        "executionId": "0f3a016c-0949-4ceb-9713-53fedb3fff1c",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795566246586
+      }
+    ],
+    "4.3 Write tests for the safety check and example drafts": [
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561092626
+      },
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561170096
+      }
+    ],
+    "4. Build the server-side basics and the safety check": [
+      {
+        "executionId": "23da6a0e-238e-4b43-a991-63e4c2645e46",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561170175
+      }
+    ],
+    "5.1 Create `src/app/api/resurrect/route.ts`": [
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561254748
+      },
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561348932
+      }
+    ],
+    "5.2 Write route tests for validation, demo mode and the missing key": [
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561354250
+      },
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561422214
+      },
+      {
+        "executionId": "3416ad4c-8725-4124-ab5b-0bfb7d6a34d9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795727785062
+      },
+      {
+        "executionId": "3416ad4c-8725-4124-ab5b-0bfb7d6a34d9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795727884177
+      }
+    ],
+    "5.3 Create `src/lib/resurrectClient.ts` and its test": [
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561354673
+      },
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561422844
+      }
+    ],
+    "5. Build the route skeleton with DEMO_MODE and the missing-key path": [
+      {
+        "executionId": "ee681ebd-df6d-4048-8953-7a31c7465607",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795561422873
+      }
+    ],
+    "6.1 Add the two small shared pieces": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562103390
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562188153
+      }
+    ],
+    "7.1 Add the animation styles and preview": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562196121
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562350235
+      }
+    ],
+    "6.2 Create `src/components/resurrect/ResurrectPanel.tsx` (drafting part)": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562196229
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562350354
+      }
+    ],
+    "6.3 Add copy and \"Open in my email app\" to the panel": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562355190
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562436199
+      }
+    ],
+    "6. Build the Resurrect panel: drafting": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562436225
+      }
+    ],
+    "7.2 Add \"I sent it\", \"Not yet\" and the finished state to the panel": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562441040
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562550833
+      }
+    ],
+    "7. Build the rekindle animation and \"I sent it\"": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562550909
+      }
+    ],
+    "8.1 Create `src/hooks/useResurrectPanel.tsx`": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562556058
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562627690
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563137125
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563213908
+      }
+    ],
+    "8.2 Wire `ContactDetail.tsx` and `PageShell.tsx`": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562632869
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562715816
+      }
+    ],
+    "8.3 Wire `CardFile.tsx`": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562633567
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562716057
+      }
+    ],
+    "8.4 Wire `AshesList.tsx`": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562634011
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562716560
+      }
+    ],
+    "8. Wire the panel into the screens": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562716592
+      }
+    ],
+    "9.1 Write the button visibility tests": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562720850
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563127581
+      }
+    ],
+    "9.2 Write panel component tests": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562721535
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563127658
+      }
+    ],
+    "9.3 Write the \"card unchanged except once\" and reduced-motion tests": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795562722131
+      },
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563127720
+      }
+    ],
+    "9. Test the screens and the panel": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563127749
+      }
+    ],
+    "10. Checkpoint - DEMO_MODE end-to-end check": [
+      {
+        "executionId": "34b4cac9-b9c5-43cd-8f65-9292262b403a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795563223347
+      },
+      {
+        "executionId": "0f3a016c-0949-4ceb-9713-53fedb3fff1c",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795566199056
+      },
+      {
+        "executionId": "25b98b9f-2cae-434c-b8b5-0a31323acac6",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795566347947
+      }
+    ]
+  }
+}

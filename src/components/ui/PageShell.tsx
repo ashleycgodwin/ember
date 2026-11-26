@@ -20,6 +20,8 @@ export default function PageShell({
       {title && (
         <header className="mb-6">
           <h1
+            tabIndex={-1}
+            data-resurrect-fallback
             className="font-typewriter text-3xl tracking-wide"
             style={{ textShadow: "0 0 24px rgba(245,158,11,0.35)" }}
           >

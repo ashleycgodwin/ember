@@ -139,7 +139,7 @@ Ember never sends email. A message leaves only through the person's own email ap
 3. WHEN the person types a Promise_Detail for a Card that has no promised value, THE Draft SHALL refer to that Promise_Detail as what the person is sending.
 4. WHEN the Card has a promised value and the person has also typed a Promise_Detail, THE Draft SHALL use the Promise_Detail and ignore the promised value.
 5. WHEN the Tone is "Congratulations" and the person has typed an Occasion, THE Draft SHALL congratulate the contact on that Occasion in the person's own words.
-6. THE Ember SHALL NOT claim in any Draft that the contact has news, an award or an achievement unless the person typed it as the Occasion or the Card's notes state it.
+6. THE Ember SHALL NOT claim in any Draft that the contact has news, an award or an achievement unless the person typed it as the Occasion or the Card's notes state it. Words such as "published" or "fellowship" MAY appear inside the person's own promise (promised or Promise_Detail), because the Draft quotes it in the first person as what the person will send, not as news about the contact.
 
 ### Requirement 6: Keep every draft under 120 words
 

@@ -7,6 +7,10 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Called when Escape is pressed. Return true to stop the dialog closing. */
+  onEscape?: () => boolean | void;
+  /** Keeps tall content inside the screen by letting the dialog scroll. */
+  scrollable?: boolean;
 }
 
 /**
@@ -14,7 +18,14 @@ interface ModalProps {
  * showModal() gives us the hard parts for free: focus moves into the dialog,
  * Tab stays inside it, Escape closes it, and the page behind is inert.
  */
-export default function Modal({ open, title, onClose, children }: ModalProps) {
+export default function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  onEscape,
+  scrollable,
+}: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -31,6 +42,10 @@ export default function Modal({ open, title, onClose, children }: ModalProps) {
       className="modal"
       aria-modal="true"
       aria-labelledby={titleId}
+      style={scrollable ? { maxHeight: "calc(100dvh - 2rem)", overflowY: "auto" } : undefined}
+      onCancel={(event) => {
+        if (onEscape?.() === true) event.preventDefault();
+      }}
       onClose={onClose}
       onClick={(event) => {
         // A click on the dark backdrop lands on the <dialog> element itself

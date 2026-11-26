@@ -9,7 +9,9 @@ import { getCardState } from "@/lib/aging";
 import { getCardFocus, setCardFocus } from "@/lib/cardFocus";
 import CardStack from "@/components/card/CardStack";
 import SearchBar from "@/components/ui/SearchBar";
-import { buttonClasses } from "@/components/ui/Button";
+import Button, { buttonClasses } from "@/components/ui/Button";
+import { useResurrectPanel } from "@/hooks/useResurrectPanel";
+import { isResurrectable } from "@/lib/resurrect";
 
 /** The main screen: search box, "Add contact", and the spinning card file */
 export default function CardFile() {
@@ -36,6 +38,19 @@ export default function CardFile() {
 
   const searching = needle !== "";
 
+  // The card at the front of the stack. The stack starts on the remembered card
+  // if it is in the list, otherwise on the first card. If the stored id has left
+  // the list (search, delete), fall back to the first visible card.
+  const { openResurrect, resurrectPanel } = useResurrectPanel();
+  const [frontId, setFrontId] = useState<string | null>(null);
+  const startId = getCardFocus();
+  const frontContact =
+    visible.find((c) => c.id === frontId) ??
+    (frontId === null ? visible.find((c) => c.id === startId) : undefined) ??
+    visible[0];
+  const showResurrect =
+    frontContact !== undefined && isResurrectable(getCardState(frontContact, config));
+
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -56,13 +71,30 @@ export default function CardFile() {
           contacts={visible}
           config={config}
           initialContactId={getCardFocus()}
-          onActiveChange={(contact) => setCardFocus(contact.id)}
+          onActiveChange={(contact) => {
+            setCardFocus(contact.id);
+            setFrontId(contact.id);
+          }}
           onCardClick={(contact) => {
             setCardFocus(contact.id);
             router.push(`/contacts/${contact.id}`);
           }}
         />
       )}
+
+      {showResurrect && frontContact && (
+        <div className="flex justify-center">
+          <Button
+            variant="secondary"
+            aria-label={`Resurrect ${frontContact.name}`}
+            onClick={(e) => openResurrect(frontContact, e.currentTarget)}
+          >
+            Resurrect
+          </Button>
+        </div>
+      )}
+
+      {resurrectPanel}
 
       {dormantCount > 0 && !searching && (
         <p className="text-muted text-center text-sm">

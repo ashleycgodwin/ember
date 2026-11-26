@@ -51,6 +51,11 @@ interface ContactCardProps {
   onClick?: () => void;
   /** Whether the card is the currently active (front-facing) card */
   isActive?: boolean;
+  /**
+   * Optional date (YYYY-MM-DD) used only for the "Last contact" wording.
+   * Lets the rekindle preview show identical text on its before and after cards.
+   */
+  displayDate?: string;
 }
 
 export default function ContactCard({
@@ -58,9 +63,10 @@ export default function ContactCard({
   config,
   onClick,
   isActive = true,
+  displayDate,
 }: ContactCardProps) {
   const state = getCardState(contact, config);
-  const days = daysSinceContact(contact.lastContactDate);
+  const days = daysSinceContact(displayDate ?? contact.lastContactDate);
   const meta = STATE_META[state];
   const roleLabel = ROLE_LABELS[contact.roleType];
 

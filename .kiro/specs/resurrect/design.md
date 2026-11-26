@@ -385,7 +385,7 @@ const { openResurrect, resurrectPanel } = useResurrectPanel();
 
 On open it stores a snapshot of the contact in state (`snapshot`). The panel works from the snapshot, so it stays mounted and keeps showing the "before" card even after `lastContactDate` changes and the live list no longer contains the card. Each host renders `resurrectPanel` once at screen level, outside any list row.
 
-When the panel closes after "I sent it", the hook moves focus to the opener if it is still in the document, otherwise to `document.querySelector("[data-resurrect-fallback]")` (Req 17.14). When the panel closes any other way, native `<dialog>` focus restore returns focus to the opener (Req 2.5).
+When the panel closes after "I sent it", the hook moves focus to the opener if it is still in the document, otherwise to `document.querySelector("[data-resurrect-fallback]")` (Req 17.14). When the panel closes any other way, the hook also returns focus to the opener (or to the `[data-resurrect-fallback]` heading if the opener is gone) after the panel has unmounted, but only if focus was lost to the page body or is already on the opener, so it never takes focus from an element the person chose (Req 2.5).
 
 ### `ResurrectPanel` behaviour
 
@@ -517,7 +517,7 @@ For any Card_Facts (including empty values, 1000-character values, accents, emoj
 
 ### Property 3: Template drafts state no fact, phrase or count absent from Card_Facts
 
-For any Card_Facts and any Tone, the body returned by `draftFromTemplate` contains no web address, no sentence drawn from a fact field that is empty, no phrase from a fixed guilt-trip blocklist (for example "I'm sorry I've been out of touch", "I know I've neglected you"), no achievement/award/news word unless the person supplied an Occasion or it appears in the notes, and no digit followed by "day", "days", "month" or "months".
+For any Card_Facts and any Tone, the body returned by `draftFromTemplate` contains no web address, no sentence drawn from a fact field that is empty, no phrase from a fixed guilt-trip blocklist (for example "I'm sorry I've been out of touch", "I know I've neglected you"), no achievement/award/news word unless the person supplied an Occasion or it appears in the notes (words inside the person's own `promised` or Promise_Detail are exempt, because the Draft quotes them in the first person as what the person will send, not as news about the contact), and no digit followed by "day", "days", "month" or "months".
 
 **Validates: Requirements 4.1, 4.2, 4.8, 4.9, 4.10, 5.6**
 

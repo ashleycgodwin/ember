@@ -258,3 +258,37 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.72); }
   font-weight: 600;
 }
 .skip-link:focus { top: 0.5rem; }
+
+/* ─── Rekindle animation (Resurrect) ──────────────────────────────── */
+/*
+   About 2.4 seconds in total. Only transform and opacity are animated,
+   so nothing on the page ever shifts. Colours reuse the Glowing amber.
+*/
+@keyframes ember-spark-fall {
+  from { transform: translateY(-3rem); opacity: 0; }
+  15%  { opacity: 1; }
+  to   { transform: translateY(0); opacity: 0; }
+}
+@keyframes ember-flame {
+  0%   { transform: scale(0.4) translateY(0.5rem); opacity: 0; }
+  50%  { opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 0; }
+}
+@keyframes ember-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ember-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+.rekindle-spark  { animation: ember-spark-fall 0.9s ease-in both; }
+.rekindle-flames { animation: ember-flame 1.1s ease-out 0.9s both; }
+.rekindle-after  { animation: ember-fade-in 1.2s ease-in-out 1.2s both; }
+.rekindle-before { animation: ember-fade-out 1.2s ease-in-out 1.2s both; }
+/* Added while the browser tab is hidden so the show does not run unseen */
+.rekindle-paused,
+.rekindle-paused * { animation-play-state: paused; }
+
+/* Reduced motion: no spark, no flames, just a quick fade (about 0.3 s) */
+@media (prefers-reduced-motion: reduce) {
+  .rekindle-spark,
+  .rekindle-flames { display: none; }
+  .rekindle-after  { animation: ember-fade-in 0.3s linear both; animation-delay: 0s; }
+  .rekindle-before { animation: ember-fade-out 0.3s linear both; animation-delay: 0s; }
+}

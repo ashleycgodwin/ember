@@ -9,6 +9,8 @@ import { useContacts } from "@/hooks/useContacts";
 import { useThresholds } from "@/hooks/useThresholds";
 import { daysSinceContact, getCardState } from "@/lib/aging";
 import { getActiveThreshold } from "@/lib/thresholds";
+import { isResurrectable } from "@/lib/resurrect";
+import { useResurrectPanel } from "@/hooks/useResurrectPanel";
 import ContactCard from "@/components/card/ContactCard";
 import Button, { buttonClasses } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
@@ -38,6 +40,8 @@ export default function ContactDetail({ contact }: { contact: Contact }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [rekindled, setRekindled] = useState(false);
 
+  const { openResurrect, resurrectPanel } = useResurrectPanel();
+
   const state = getCardState(contact, config);
   const days = daysSinceContact(contact.lastContactDate);
   const threshold = getActiveThreshold(contact, config);
@@ -53,6 +57,8 @@ export default function ContactDetail({ contact }: { contact: Contact }) {
           ← Back to the card file
         </Link>
         <h1
+          tabIndex={-1}
+          data-resurrect-fallback
           className="font-typewriter mt-3 text-3xl tracking-wide"
           style={{ textShadow: "0 0 24px rgba(245,158,11,0.35)" }}
         >
@@ -74,6 +80,15 @@ export default function ContactDetail({ contact }: { contact: Contact }) {
         >
           Log interaction
         </Button>
+        {isResurrectable(state) && (
+          <Button
+            variant="secondary"
+            aria-label={"Resurrect " + contact.name}
+            onClick={(event) => openResurrect(contact, event.currentTarget)}
+          >
+            Resurrect
+          </Button>
+        )}
         <Link href={`/contacts/${contact.id}/edit`} className={buttonClasses("secondary")}>
           Edit
         </Link>
@@ -131,6 +146,8 @@ export default function ContactDetail({ contact }: { contact: Contact }) {
           </Button>
         </div>
       </Modal>
+
+      {resurrectPanel}
     </article>
   );
 }
