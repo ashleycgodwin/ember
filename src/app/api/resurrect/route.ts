@@ -1,5 +1,17 @@
-import { getApiKey, isDemoMode } from "@/lib/claude";
-import { EXAMPLE_DRAFTS } from "@/lib/resurrectDraft";
+import {
+  createClient,
+  createDeadline,
+  DEADLINE_MS,
+  getApiKey,
+  isDemoMode,
+  mapClaudeError,
+} from "@/lib/claude";
+import {
+  draftWithClaude,
+  EXAMPLE_DRAFTS,
+  UnreadableOutputError,
+} from "@/lib/resurrectDraft";
+import { resolveTone } from "@/lib/resurrectTemplate";
 import type {
   CardFacts,
   ErrorCode,
@@ -30,6 +42,14 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
     "The AI helper has not been lit yet, so Ember cannot draft with it for now. A simple draft is a good place to start.",
   method_not_allowed:
     "This door only opens for drafting requests. Please ask for a draft from the Resurrect button.",
+  busy:
+    "The AI helper is a little busy right now. A simple draft is ready to start from, and you can try again in a moment.",
+  timeout:
+    "The AI helper took a little longer than expected. A simple draft is ready to start from, and you can try again soon.",
+  unreachable:
+    "Ember could not reach the AI helper just now. A simple draft is ready to start from, and you can try again soon.",
+  unreadable_result:
+    "The AI helper's draft did not come out quite right this time. A simple draft is ready to start from, and you can try again.",
   unexpected:
     "The AI helper is resting right now. A simple draft is ready to start from, and you can try again soon.",
 };
@@ -42,9 +62,15 @@ const CATEGORIES: Partial<Record<ErrorCode, string>> = {
   unexpected: "unexpected",
 };
 
-function errorResponse(status: number, code: ErrorCode): Response {
-  // Category and status only. Never card facts, the key, or upstream text.
-  console.error(`resurrect: ${CATEGORIES[code] ?? code} ${status}`);
+function errorResponse(
+  status: number,
+  code: ErrorCode,
+  category?: string,
+  requestId?: string,
+): Response {
+  // Category, status and the request id only. Never card facts, the key, or upstream text.
+  const id = requestId ? ` ${requestId}` : "";
+  console.error(`resurrect: ${category ?? CATEGORIES[code] ?? code} ${status}${id}`);
   const body: ErrorResponse = {
     error: { code, message: MESSAGES[code] ?? MESSAGES.unexpected! },
   };
@@ -130,10 +156,31 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // 6. No key: warm "not set up" message, no Claude call.
-    if (getApiKey() === null) return errorResponse(503, "not_set_up");
+    const apiKey = getApiKey();
+    if (apiKey === null) return errorResponse(503, "not_set_up");
 
-    // TEMPORARY: task 11.3 replaces this with the real Claude call.
-    return errorResponse(500, "unexpected");
+    // 7. Same wording rules as the template drafter.
+    const { effectiveTone } = resolveTone(tone, facts);
+
+    // 8. The real call, inside one shared deadline. The client is made only now.
+    const deadline = createDeadline(DEADLINE_MS);
+    try {
+      const client = createClient(apiKey);
+      const draft = await draftWithClaude(client, facts, effectiveTone, deadline);
+      const body: ResurrectSuccess = {
+        draft: { subject: draft.subject, body: draft.body },
+        source: "ai",
+      };
+      return Response.json(body, { headers: HEADERS });
+    } catch (err) {
+      if (err instanceof UnreadableOutputError) {
+        return errorResponse(502, "unreadable_result");
+      }
+      const mapped = mapClaudeError(err, deadline);
+      return errorResponse(mapped.status, mapped.code, mapped.category, mapped.requestId);
+    } finally {
+      deadline.clear();
+    }
   } catch {
     return errorResponse(500, "unexpected");
   }

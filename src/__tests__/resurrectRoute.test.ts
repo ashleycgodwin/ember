@@ -7,7 +7,8 @@ vi.mock("server-only", () => ({}));
 // The Anthropic SDK must never be loaded or called on the demo, missing-key or
 // validation paths. The spy constructor lets us prove that.
 const sdkConstructor = vi.hoisted(() => vi.fn());
-vi.mock("@anthropic-ai/sdk", () => ({
+vi.mock("@anthropic-ai/sdk", async (orig) => ({
+  ...(await orig<typeof import("@anthropic-ai/sdk")>()),
   default: sdkConstructor,
   Anthropic: sdkConstructor,
 }));
@@ -109,12 +110,26 @@ describe("missing key", () => {
   });
 });
 
-describe("key present, demo off (temporary)", () => {
-  // TEMPORARY: task 11.3 replaces this test when the real Claude call is wired in.
-  it("returns 500 unexpected and leaks nothing", async () => {
+describe("key present, demo off", () => {
+  it("returns 200 with an AI draft when the SDK gives a valid JSON reply", async () => {
+    const draft = {
+      subject: "Checking in",
+      body: "Dear Dr. Okafor,\n\nI hope you are well.\n\nWarm regards.",
+    };
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: JSON.stringify(draft) }],
+    });
+    sdkConstructor.mockImplementation(function () {
+      return { messages: { create } };
+    });
     setEnv({ demo: undefined, key: FAKE_KEY });
     const res = await POST(req(valid()));
-    await expectCleanError(res, 500, "unexpected");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({ draft, source: "ai" });
+    expect(sdkConstructor).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

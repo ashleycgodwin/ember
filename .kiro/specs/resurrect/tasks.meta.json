@@ -432,6 +432,85 @@
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795566347947
       }
+    ],
+    "11.1 Extend `src/lib/claude.ts` with the client and error mapper": [
+      {
+        "executionId": "77f9d897-b0ca-4d62-ae5d-10235bacec5a",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795728141603
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730614994
+      }
+    ],
+    "11.2 Extend `src/lib/resurrectDraft.ts` with the Claude request": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730620334
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730703376
+      }
+    ],
+    "11.3 Replace the temporary branch in `route.ts` with the real call": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730704026
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730870418
+      }
+    ],
+    "11.4 Write request and retry tests with the SDK mocked": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730870767
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730999853
+      }
+    ],
+    "11.5 Write error mapping and no-leak tests": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730872009
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730999952
+      }
+    ],
+    "11.6 Write the key-safety and structure checks": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795730872123
+      },
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795731000694
+      }
+    ],
+    "11. Add the real Claude call": [
+      {
+        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795731000740
+      }
     ]
   }
 }
