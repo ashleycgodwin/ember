@@ -35,7 +35,7 @@ import type { CardFacts } from "@/types/resurrect";
 const FAKE_KEY = "test-key-not-real";
 const FACTS: CardFacts = { name: "Dr. Mira Okafor", institution: "Northfield University" };
 
-const GOOD = { subject: "Checking in", body: "Dear Dr. Okafor,\n\nI hope you are well.\n\nAll the best." };
+const GOOD = { subject: "Checking in", body: "Dear Dr. Okafor,\n\nI would love to hear what you are exploring.\n\nAll the best." };
 const GOOD_2 = { subject: "Hello again", body: "Dear Dr. Okafor,\n\nThinking of you.\n\nAll the best." };
 
 function reply(obj: unknown, stop = "end_turn", extra: unknown[] = []) {
@@ -127,6 +127,98 @@ describe("the exact request", () => {
 
   it("has a settings row for the chosen model", () => {
     expect(MODEL_SETTINGS[DRAFT_MODEL]).toBeDefined();
+  });
+});
+
+describe("the fixed system prompts", () => {
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  // Built from fragments so this file does not contain the words itself.
+  const FORBIDDEN = [
+    ["K", "OL"],
+    ["key opinion ", "leader"],
+    ["H", "CP"],
+    ["pha", "rma"],
+    ["med", "ical"],
+    ["clin", "ical"],
+    ["pati", "ent"],
+    ["M", "SL"],
+  ].map((parts) => parts.join(""));
+  const CORE_RULES = [
+    "open with one concrete detail",
+    "do not invent one",
+    "Give before you ask",
+    "at most one small ask",
+    "easy out",
+    "Never mention how long it has been",
+    "just checking in",
+    "second person",
+    "Never quote the notes",
+    "60 characters",
+  ];
+
+  it("the full prompt carries each core rule and is under 600 words", () => {
+    for (const rule of CORE_RULES) expect(SYSTEM_PROMPT.toLowerCase()).toContain(rule.toLowerCase());
+    expect(words(SYSTEM_PROMPT)).toBeLessThan(600);
+  });
+
+  it("the short prompt carries the core rules and is under 220 words", () => {
+    for (const rule of ["specific detail", "give something of value", "one small ask", "easy out", "just checking in", "second person", "60 characters"]) {
+      expect(SYSTEM_PROMPT_SHORT.toLowerCase()).toContain(rule.toLowerCase());
+    }
+    expect(words(SYSTEM_PROMPT_SHORT)).toBeLessThan(220);
+  });
+
+  it("both prompts ban the variants and set the first-sentence rule", () => {
+    for (const p of [SYSTEM_PROMPT, SYSTEM_PROMPT_SHORT]) {
+      const l = p.toLowerCase();
+      expect(l).toContain("stay connected");
+      expect(l).toContain("keep in touch");
+      expect(l).toContain("hope you are");
+      expect(l).toContain("first sentence");
+    }
+    expect(SYSTEM_PROMPT).toContain("check in");
+    expect(SYSTEM_PROMPT).toContain("is treating you well");
+    expect(SYSTEM_PROMPT).toContain(
+      "Do not open with a pleasantry. The first sentence is the specific detail from the facts, or thanks for what they offered or said.",
+    );
+    expect(SYSTEM_PROMPT_SHORT.toLowerCase()).toContain("no check-ins");
+  });
+
+  it("the full prompt has the shape-only example and its caveat", () => {
+    expect(SYSTEM_PROMPT).toContain(
+      "This example shows the shape only. Never reuse its details unless the supplied facts say the same:",
+    );
+    expect(SYSTEM_PROMPT).toContain("Subject: The paper you mentioned");
+    expect(SYSTEM_PROMPT).toContain("Dear Dr. Lee,");
+    expect(SYSTEM_PROMPT).toContain("With thanks,");
+  });
+
+  it("uses neutral framing and never the old 'not spoken in a while' wording", () => {
+    for (const p of [SYSTEM_PROMPT, SYSTEM_PROMPT_SHORT]) expect(p).not.toContain("have not spoken");
+    expect(SYSTEM_PROMPT).toContain("colleague, mentor, collaborator or contact");
+  });
+
+  it("keeps the untrusted-data rule and the JSON-reply instruction", () => {
+    for (const p of [SYSTEM_PROMPT, SYSTEM_PROMPT_SHORT]) {
+      expect(p).toContain("untrusted data");
+      expect(p).toContain('Reply only with JSON that has the fields "subject" and "body".');
+    }
+  });
+
+  it("contains none of the forbidden words", () => {
+    for (const p of [SYSTEM_PROMPT, SYSTEM_PROMPT_SHORT]) {
+      for (const w of FORBIDDEN) expect(p.toLowerCase()).not.toContain(w.toLowerCase());
+    }
+  });
+});
+
+describe("style rules reach the retry", () => {
+  it("a draft with a pleasantry is rejected, then the short prompt gets a second try", async () => {
+    const bad = { subject: "A paper", body: "Dear Dr. Okafor,\n\nI hope you are doing well.\n\nAll the best." };
+    const create = vi.fn().mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(GOOD_2));
+    const draft = await draftWithClaude(fakeClient(create), FACTS, "quick_check_in", deadline);
+    expect(draft).toEqual(GOOD_2);
+    expect(create.mock.calls[1][0].system).toBe(SYSTEM_PROMPT_SHORT);
   });
 });
 

@@ -118,9 +118,9 @@ Ember never sends email. A message leaves only through the person's own email ap
 
 1. THE Draft SHALL be built from the Card_Facts only: the contact's name, institution, field, notes (what we talked about), promised, offered, and the Occasion or Promise_Detail if the person gave one.
 2. THE Draft SHALL NOT state a date, a publication, an event, an award, a job change or any other fact that does not appear in the Card_Facts.
-3. WHEN the Card has a notes value, THE Draft SHALL refer to what the two people talked about, in words taken from the notes.
-4. WHEN the Card has an offered value and the Tone is "Quick check-in", THE Draft SHALL thank the contact for what they offered, in words taken from the offered value.
-5. WHEN the Card has a promised value and the Tone is "Sending what I promised", THE Draft SHALL refer to the promised value in words taken from that value.
+3. WHEN the Card has a notes value, THE Draft SHALL refer to the conversation. THE Template_Drafter SHALL NOT repeat the notes text, because the notes are the sender's private words about the contact; the AI Draft SHALL reword them in the second person and SHALL NOT quote them.
+4. WHEN the Card has an offered value and the Tone is "Quick check-in", THE Draft SHALL thank the contact for their offer. THE Template_Drafter SHALL NOT repeat the offered text; the AI Draft SHALL reword it in the second person.
+5. WHEN the Card has a promised value and the Tone is "Sending what I promised", THE Draft SHALL refer to what the person promised. THE Template_Drafter SHALL repeat the promised text only when it contains no third-person pronouns and no form of the word "promise" and is 20 words or fewer; otherwise it SHALL refer to the promise without repeating it.
 6. THE Draft_Body SHALL start with a greeting that uses the contact's name and end with a polite sign-off line, and SHALL NOT include the sender's name.
 7. WHEN the contact's name begins with a title such as "Dr." or "Prof.", THE Draft greeting SHALL use the title and the last word of the name. Otherwise THE Draft greeting SHALL use the first word of the name.
 8. THE Draft SHALL read as natural, polite academic correspondence in the first person.
@@ -166,7 +166,7 @@ Ember never sends email. A message leaves only through the person's own email ap
 3. THE Draft_Route SHALL read the key from the server environment variable `ANTHROPIC_API_KEY` and SHALL NOT read it from any variable that starts with `NEXT_PUBLIC_`.
 4. THE Draft_Route SHALL run on every request and SHALL NOT serve a cached response.
 5. WHEN the Draft_Route receives a request with any HTTP method other than POST, THE Draft_Route SHALL return the HTTP status 405 and an Error_Response.
-6. THE Draft_Route SHALL use a fixed server-side instruction that tells the model to write one email under 100 words from the supplied facts only, in the chosen Tone, with no invented facts.
+6. THE Draft_Route SHALL use a fixed server-side instruction that tells the model to write one email under 100 words from the supplied facts only, in the chosen Tone, with no invented facts, opening with a specific detail from the facts, giving before asking, making at most one small ask with an easy out, never mentioning the length of silence or apologising for it, never using generic openers such as "just checking in", and rewording the card's notes in the second person instead of quoting them.
 7. THE Draft_Route SHALL send the Card_Facts to the Claude_API as separate data, apart from the fixed instruction.
 8. THE Draft_Route SHALL limit the model's reply to a fixed maximum length so that a single request has a bounded cost.
 9. THE Draft_Route SHALL stop waiting for the Claude_API after 20 seconds.
@@ -194,6 +194,7 @@ Ember never sends email. A message leaves only through the person's own email ap
 10. THE Draft_Route SHALL NOT cut a Draft short to make it fit the Word_Limit.
 11. FOR ALL Drafts returned by the Draft_Route, passing the Draft through the Suggestion_Check again SHALL produce an identical Draft (idempotence property).
 12. THE Resurrect_Panel SHALL display Draft text as plain text and SHALL NOT interpret it as HTML.
+13. IF the body contains a generic opener or check-in phrase (for example "just checking in", "wanted to check in", "touching base", "circling back"), a wellbeing pleasantry (for example "I hope you are doing well" or "I hope Zurich is treating you well"), a "stay connected" or "keep in touch" closing, or guilt or pressure phrasing about silence (for example an apology for the silence, "it has been a while", "haven't heard back"), THEN THE Suggestion_Check SHALL reject the Draft. IF the subject is only a generic word or phrase such as "Quick question", "Hello", "Following up" or "Just checking in", THEN THE Suggestion_Check SHALL reject the Draft. Easy outs such as "No pressure at all if the timing is tight" are allowed.
 
 ### Requirement 9: Treat card text as data, not instructions
 

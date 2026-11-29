@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "academic-outreach",
+  "version": "1.0.0",
+  "description": "Write warm, specific follow-up emails for PhDs and early-career researchers: be specific, give before you ask, one small ask, under 120 words, no guilt-tripping, no generic check-ins.",
+  "author": {
+    "name": "Ember"
+  },
+  "repository": "https://github.com/ashleycgodwin/ember",
+  "keywords": [
+    "follow-up email",
+    "follow up",
+    "outreach",
+    "reconnect",
+    "networking",
+    "thank-you email",
+    "congratulations email",
+    "letter of recommendation",
+    "advisor",
+    "postdoc",
+    "collaborator",
+    "conference follow-up",
+    "informational interview",
+    "academic email",
+    "PhD"
+  ]
+}

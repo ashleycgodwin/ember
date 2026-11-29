@@ -190,12 +190,13 @@ describe("Feature: resurrect, Property 3: Template drafts state no fact, phrase 
     );
   });
 
-  it("no achievement, award or news wording unless the Occasion, the notes, or the person's own promise supply it", () => {
+  it("no achievement, award or news wording unless the Occasion or the person's own promise supplies it", () => {
     fc.assert(
       fc.property(factsWithGapsArb(plainNameArb), toneArb, (facts, tone) => {
         const { body } = draftFromTemplate(facts, tone);
-        // The person's own promise text (promised, promiseDetail) is exempt: it is quoted in the first person.
-        const allowed = `${facts.occasion ?? ""} ${facts.notes ?? ""} ${facts.promised ?? ""} ${facts.promiseDetail ?? ""}`;
+        // The person's own promise text (promised, promiseDetail) is exempt: it is used in the first person.
+        // Notes and offered text are never repeated, so they can never supply these words.
+        const allowed = `${facts.occasion ?? ""} ${facts.promised ?? ""} ${facts.promiseDetail ?? ""}`;
         const hit = body.match(new RegExp(ACHIEVEMENT.source, "gi")) ?? [];
         for (const word of hit) {
           expect(allowed.toLowerCase()).toContain(word.toLowerCase());
@@ -210,13 +211,12 @@ describe("Feature: resurrect, Property 3: the person's own promise may use achie
   // Validates: Requirements 4.2, 5.6
   const base: CardFacts = { name: "Ana Ruiz" };
 
-  it("keeps a promised line such as 'send her the published paper'", () => {
+  it("keeps a promised phrase such as 'the published paper'", () => {
     const { body } = draftFromTemplate(
-      { ...base, promised: "send her the published paper" },
+      { ...base, promised: "the published paper" },
       "sending_promise",
     );
-    expect(body).toContain("send her the published paper");
-    expect(body).toContain("I am following up on what I promised");
+    expect(body).toContain("I am following up on what I promised: the published paper.");
   });
 
   it("keeps a promise detail such as 'the fellowship application draft'", () => {
@@ -224,7 +224,7 @@ describe("Feature: resurrect, Property 3: the person's own promise may use achie
       { ...base, promiseDetail: "the fellowship application draft" },
       "sending_promise",
     );
-    expect(body).toContain("As I promised, I am sending the fellowship application draft.");
+    expect(body).toContain("I am following up on what I promised: the fellowship application draft.");
   });
 
   it("still does not repeat an offer like 'The paper was published.' as news", () => {
@@ -254,62 +254,232 @@ describe("Feature: resurrect, Property 3: the person's own promise may use achie
 
 // ---------- Property 4 ----------
 
-/** Facts with no double quotes in institution/field/name so quoted clauses can be read back reliably. */
-const noQuotes = (s: string) => s.replace(/"/g, "'");
-const longFactsArb = fc
-  .record({
-    name: plainNameArb,
-    institution: fc.constantFrom("", "Oxford", "MIT"),
-    field: fc.constantFrom("", "physics", "materials science"),
-    notes: textArb(1000),
-    promised: textArb(1000),
-    offered: textArb(1000),
-  })
-  .map((f) => ({ ...f, notes: f.notes, promised: f.promised, offered: f.offered }) as CardFacts);
+/** Neutral made-up words: they never occur in the fixed wording or in the other generated fields. */
+const markerArb = fc.stringMatching(/^qx[a-z]{4,8}$/);
+const markerSentenceArb = fc
+  .array(markerArb, { minLength: 2, maxLength: 12 })
+  .map((ws) => `${ws.join(" ")}.`);
+const markerTextArb = fc
+  .array(markerSentenceArb, { minLength: 1, maxLength: 5 })
+  .map((ss) => ss.join(" "));
 
-describe("Feature: resurrect, Property 4: Template drafts never cut a sentence mid-way", () => {
-  // Validates: Requirements 6.5
-  it("every clause quoted from notes, promised or offered ends at . ! ? or is the full original text", () => {
+const stem = (sentence: string) => sentence.replace(/[.!?]+$/, "");
+const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/).filter(Boolean);
+
+describe("Feature: resurrect, Property 4: Template drafts never repeat notes or offered text, and never cut a sentence mid-way", () => {
+  // Validates: Requirements 4.3, 4.4, 6.5
+  it("random notes and offered sentences NEVER appear in the draft, in any tone", () => {
     fc.assert(
-      fc.property(longFactsArb, toneArb, (facts, tone) => {
-        const { body } = draftFromTemplate(facts, tone);
-        const middle = body.split("\n\n").slice(1, -1).join("\n\n");
-        const originals = [facts.notes, facts.promised, facts.offered].map((o) => noQuotes(tidy(o)));
-        const quotes = [...middle.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
-        for (const q of quotes) {
-          const endsCleanly = /[.!?]$/.test(q);
-          const isFull = originals.includes(q);
-          expect(endsCleanly || isFull).toBe(true);
-          // And every sentence in it really comes from one of the facts, not invented text.
-          for (const sentence of q.split(/(?<=[.!?])\s+/)) {
-            const stem = sentence.replace(/[.!?]+$/, "");
-            expect(originals.some((o) => o.includes(stem))).toBe(true);
-          }
+      fc.property(markerTextArb, markerTextArb, toneArb, (notes, offered, tone) => {
+        const { body } = draftFromTemplate(
+          { name: "Dr. Amara Okafor", institution: "Example University", field: "physics", notes, offered, promised: "the dataset", occasion: "the grant award" },
+          tone,
+        );
+        for (const sentence of [...sentencesOf(notes), ...sentencesOf(offered)]) {
+          expect(body).not.toContain(stem(sentence));
         }
+        expect(body).not.toMatch(/qx[a-z]{4,8}/);
       }),
       RUNS,
     );
   });
 
-  it("long run-on text with no full stops is left out rather than chopped", () => {
+  it("notes are acknowledged without their text; offered only in Quick check-in", () => {
+    fc.assert(
+      fc.property(markerTextArb, markerTextArb, toneArb, (notes, offered, tone) => {
+        const { body } = draftFromTemplate({ name: "Ana Ruiz", notes, offered, promiseDetail: "my notes", occasion: "the talk" }, tone);
+        expect(body).toContain("I keep coming back to our conversation.");
+        const quick = draftFromTemplate({ name: "Ana Ruiz", notes, offered }, "quick_check_in").body;
+        expect(quick).toContain("Thank you again for your offer.");
+        if (tone !== "quick_check_in") expect(body).not.toContain("your offer");
+      }),
+      RUNS,
+    );
+  });
+
+  // Words for the promised-phrase rule. Each token is neutral, a third-person pronoun, or a form of "promise".
+  const PRONOUNS = ["he", "She", "him", "her", "hers", "HIS", "they", "them", "their", "theirs", "himself", "herself", "themselves"];
+  const PROMISE_FORMS = ["promise", "promised", "Promises"];
+  const tokenArb = fc.oneof(
+    { weight: 8, arbitrary: markerArb },
+    { weight: 1, arbitrary: fc.constantFrom(...PRONOUNS) },
+    { weight: 1, arbitrary: fc.constantFrom(...PROMISE_FORMS) },
+  );
+  const promisedArb = fc
+    .tuple(
+      fc.array(tokenArb, { minLength: 1, maxLength: 24 }),
+      fc.constantFrom("", ".", "!", "?"),
+      fc.option(markerSentenceArb, { nil: undefined }),
+    )
+    .map(([tokens, end, rawSecond]) => {
+      // A second sentence only exists when the first one ends with . ! or ?
+      const second = end ? rawSecond : undefined;
+      return {
+        first: tokens.join(" "),
+        tokens,
+        text: `${tokens.join(" ")}${end}${second ? ` ${second}` : ""}`,
+        second,
+      };
+    });
+
+  it("promised appears only when it passes the safe-phrase rule, otherwise the generic sentence appears", () => {
+    fc.assert(
+      fc.property(promisedArb, (p) => {
+        const safe =
+          p.tokens.length <= 20 &&
+          !p.tokens.some((t) => PRONOUNS.includes(t) || PROMISE_FORMS.includes(t));
+        const { body } = draftFromTemplate({ name: "Ana Ruiz", promised: p.text }, "sending_promise");
+        if (safe) {
+          expect(body).toContain(`I am following up on what I promised: ${p.first}.`);
+        } else {
+          expect(body).toContain("I am following up on what I promised.");
+          expect(body).not.toContain("what I promised:");
+          for (const t of p.tokens) if (t.startsWith("qx")) expect(body).not.toContain(t);
+        }
+        // Only the first sentence is ever used.
+        if (p.second) expect(body).not.toContain(stem(p.second));
+        // No doubled end punctuation after the phrase.
+        expect(body).not.toMatch(/[.!?]{2}/);
+      }),
+      RUNS,
+    );
+  });
+
+  it("promiseDetail always appears and wins over promised", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.oneof(markerArb, fc.constantFrom(...PRONOUNS), fc.constantFrom(...PROMISE_FORMS)), { minLength: 1, maxLength: 20 }),
+        fc.option(markerTextArb, { nil: undefined }),
+        (tokens, promised) => {
+          const detail = tokens.join(" ");
+          const { body } = draftFromTemplate({ name: "Ana Ruiz", promised, promiseDetail: `${detail}.` }, "sending_promise");
+          expect(body).toContain(`I am following up on what I promised: ${detail}.`);
+          if (promised) expect(body).not.toContain(stem(sentencesOf(promised)[0]));
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("no quotation mark is added around any card text", () => {
+    fc.assert(
+      fc.property(factsWithGapsArb(nameArb), toneArb, (facts, tone) => {
+        const { body } = draftFromTemplate(facts, tone);
+        // Only the name, institution and field can bring a quotation mark in; notes, offered,
+        // promised, occasion and promiseDetail never do.
+        const allowed = `${facts.name}${facts.institution ?? ""}${facts.field ?? ""}`.split('"').length - 1;
+        expect(body.split('"').length - 1).toBeLessThanOrEqual(allowed);
+      }),
+      RUNS,
+    );
+  });
+
+  it("an occasion or promise detail that contains a quotation mark is still never wrapped in quotes", () => {
+    const d = draftFromTemplate({ name: "Ana Ruiz", promiseDetail: 'the "final" draft' }, "sending_promise");
+    expect(d.body).toContain("what I promised: the 'final' draft.");
+    expect(d.body).not.toContain('"');
+  });
+
+  it("long run-on promised text with no full stops falls back to the generic sentence", () => {
     const runOn = Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ");
     for (const tone of TONES) {
-      const { body } = draftFromTemplate(
-        { name: "Ana Ruiz", notes: runOn, promised: runOn, offered: runOn },
-        tone,
-      );
+      const { body } = draftFromTemplate({ name: "Ana Ruiz", notes: runOn, promised: runOn, offered: runOn }, tone);
       expect(body).not.toContain("word30");
+      expect(body).not.toContain("word0");
       expect(countWords(body)).toBeLessThanOrEqual(119);
     }
   });
 
-  it("keeps whole sentences and drops the one that would not fit", () => {
-    const notes = "We compared two lattice models. " + "Then we talked about funding for the next field season at length. ".repeat(4);
-    const { body } = draftFromTemplate({ name: "Ana Ruiz", notes }, "quick_check_in");
-    expect(body).toContain("We compared two lattice models.");
-    // Budget is 25 words: the short sentence plus one long one fit, the rest are dropped whole.
-    expect(body.split("funding for the next field season at length").length - 1).toBe(1);
-    expect(body).toMatch(/length\.["']?\n/);
+  it("a promised phrase of exactly 20 words is used, 21 words is not", () => {
+    const w = (n: number) => Array.from({ length: n }, (_, i) => `item${i}`).join(" ");
+    const ok = draftFromTemplate({ name: "Ana Ruiz", promised: `${w(20)}.` }, "sending_promise").body;
+    expect(ok).toContain(`what I promised: ${w(20)}.`);
+    const long = draftFromTemplate({ name: "Ana Ruiz", promised: `${w(21)}.` }, "sending_promise").body;
+    expect(long).toContain("I am following up on what I promised.");
+    expect(long).not.toContain("item0");
+  });
+});
+
+// ---------- Examples for the rewritten drafter ----------
+
+describe("Feature: resurrect, template drafter does not repeat private card text", () => {
+  // Validates: Requirements 4.3, 4.4, 4.5, 5.3, 5.4, 5.5
+  const base: CardFacts = { name: "Dr. Amara Okafor" };
+
+  it("third-person notes never appear, and 'her work' is never said to her", () => {
+    for (const tone of TONES) {
+      const { body } = draftFromTemplate(
+        { ...base, notes: "We talked about her work on 19th-century archives.", occasion: "the grant award", promiseDetail: "my notes" },
+        tone,
+      );
+      expect(body).not.toContain("her work");
+      expect(body).not.toContain("19th-century");
+      expect(body).not.toContain("We talked about");
+      expect(body).toContain("I keep coming back to our conversation.");
+    }
+  });
+
+  it("offered text never appears; Quick check-in thanks for the offer without quotes", () => {
+    const facts = { ...base, offered: "She offered to introduce me to a colleague." };
+    const quick = draftFromTemplate(facts, "quick_check_in").body;
+    expect(quick).not.toContain("introduce");
+    expect(quick).not.toContain("She offered");
+    expect(quick).toContain("Thank you again for your offer.");
+    expect(quick).not.toContain('"');
+  });
+
+  it("promised 'the dataset' gives 'what I promised: the dataset.'", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "the dataset" }, "sending_promise");
+    expect(body).toContain("I am following up on what I promised: the dataset.");
+  });
+
+  it("a trailing full stop on promised is not doubled", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "the dataset." }, "sending_promise");
+    expect(body).toContain("what I promised: the dataset.");
+    expect(body).not.toContain("..");
+  });
+
+  it("promised 'I promised to send her my notes.' gives the generic sentence", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "I promised to send her my notes." }, "sending_promise");
+    expect(body).toContain("I am following up on what I promised.");
+    expect(body).not.toContain("send her");
+    expect(body).not.toContain("my notes");
+  });
+
+  it("promised that names the contact in the third person is not repeated", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "send them the survey data" }, "sending_promise");
+    expect(body).not.toContain("survey data");
+  });
+
+  it("promiseDetail 'my archive notes' gives 'what I promised: my archive notes.' and beats promised", () => {
+    const { body } = draftFromTemplate(
+      { ...base, promised: "the dataset", promiseDetail: "my archive notes" },
+      "sending_promise",
+    );
+    expect(body).toContain("I am following up on what I promised: my archive notes.");
+    expect(body).not.toContain("the dataset");
+  });
+
+  it("occasion 'the grant award' still gives 'Congratulations on the grant award!'", () => {
+    const { body } = draftFromTemplate({ ...base, occasion: "the grant award" }, "congratulations");
+    expect(body).toContain("Congratulations on the grant award!");
+  });
+
+  it("the full card gives three clean drafts with no quotation marks", () => {
+    const full: CardFacts = {
+      ...base,
+      institution: "Example University",
+      field: "history of science",
+      notes: "We talked about her work on 19th-century archives and the postdoc she mentioned.",
+      promised: "I promised to send her my archive finding notes.",
+      offered: "She offered to introduce me to a colleague.",
+      occasion: "the grant award",
+    };
+    for (const tone of TONES) {
+      const { body } = draftFromTemplate(full, tone);
+      expect(body).not.toContain('"');
+      expect(body).not.toMatch(/\b(her|she)\b/i);
+    }
   });
 });
 

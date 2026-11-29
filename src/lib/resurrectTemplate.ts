@@ -4,6 +4,22 @@ import type { CardFacts, Draft, Tone } from "@/types/resurrect";
  * Template drafter for Resurrect. Pure: no clock, storage or network, and it
  * never changes its input. Safe to import from both server and client code,
  * so do NOT import "server-only" here.
+ *
+ * What the draft repeats from the card (Requirements 4.3, 4.4, 4.5):
+ * - notes: NEVER repeated. Card notes are the sender's private notes, written
+ *   about the contact in the third person, so pasting them into an email to
+ *   that person would say "her work" to her. The draft only says it keeps
+ *   coming back to "our conversation".
+ * - offered: NEVER repeated. Quick check-in says "Thank you again for your
+ *   offer." and nothing more.
+ * - promised: repeated only when it reads safely after a colon: first sentence
+ *   only, no third-person pronouns, no form of the word "promise", at most 20
+ *   words, and clear of links, day/month counts and guilt phrases. Otherwise
+ *   the draft uses a generic sentence about the promise.
+ * - promiseDetail and occasion: typed by the person for this draft, so they are
+ *   used as typed (up to 20 words), always without quotation marks.
+ * - institution and field: structured facts, mentioned when 8 words or fewer.
+ * No card text is ever put inside quotation marks.
  */
 
 export const WORD_LIMIT = 119;
@@ -27,8 +43,8 @@ const SUBJECTS: Record<Tone, string> = {
 
 const SIGN_OFF = "Wishing you all the best.";
 
-/** Per-fact word budgets (whole sentences only). */
-const BUDGET = { notes: 25, promised: 20, offered: 20, occasion: 20 } as const;
+/** Per-fact word budgets for the text that can be repeated (whole phrases only). */
+const BUDGET = { promised: 20, occasion: 20 } as const;
 
 /** Institution and field are mentioned only when together this short. */
 const CONTEXT_WORD_LIMIT = 8;
@@ -85,12 +101,13 @@ const UNSAFE_PATTERNS: RegExp[] = [
 
 /**
  * Achievement or news wording. Requirement 5.6 forbids claiming that the
- * CONTACT has news or an award, so offered, institution and field are kept
- * clear of it. The notes and the Occasion are exempt, as before. The person's
- * own promise (promised, promiseDetail) is also exempt: it is a Card_Fact
- * (Requirement 4.2) about what THEY will send, and it is always quoted in the
- * first person ("As I promised, I am sending ..."), never as the contact's
- * achievement. Web addresses, day/month counts and guilt phrases still apply.
+ * CONTACT has news or an award, so institution and field are kept clear of it.
+ * The Occasion is exempt, as before. The person's own promise (promised,
+ * promiseDetail) is also exempt: it is a Card_Fact (Requirement 4.2) about what
+ * THEY will send, and it is used in the first person ("what I promised: ..."),
+ * never as the contact's achievement. Notes and offered text are never
+ * repeated, so the filter does not apply to them. Web addresses, day/month
+ * counts and guilt phrases are filtered wherever text is used.
  */
 const ACHIEVEMENT_PATTERN =
   /\b(award(s|ed)?|prize|won|published|publication|promoted|promotion|tenure|fellowship|appointed|achievement|breakthrough|news)\b/i;
@@ -107,42 +124,27 @@ function splitSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-function endCleanly(sentence: string): string {
-  const s = sentence.replace(/[\s,;:]+$/, "");
-  return /[.!?]$/.test(s) ? s : `${s}.`;
-}
+const THIRD_PERSON =
+  /\b(he|she|him|her|hers|his|they|them|their|theirs|himself|herself|themselves)\b/i;
+const PROMISE_WORD = /\bpromis(e|es|ed|ing)\b/i;
+/** A sentence ending in one of these was probably split in the wrong place. */
+const ABBREVIATION_END = /\b(dr|prof|mr|ms|mrs|mx|vs|etc|e\.g|i\.e|fig)\.$/i;
 
 /**
- * Take whole sentences from the start of `text` until the word budget is used.
- * Never cuts mid-sentence. If the first sentence is too long, tries the part
- * before its first comma or semicolon (3+ words). Otherwise returns null.
+ * The promised text as a phrase to put after "what I promised:", or null.
+ * Only the first sentence is considered, and it must read safely on its own:
+ * no third-person pronouns (the card is written about the contact), no form of
+ * "promise" (it would double up with the lead-in), 20 words or fewer, and clear
+ * of links, day/month counts and guilt phrases. Never a partial sentence.
  */
-function summarize(
-  text: string | undefined,
-  budget: number,
-  allowAchievement = false,
-): string | null {
-  const sentences = splitSentences(tidy(text)).filter((s) => isSafe(s, allowAchievement));
-  if (sentences.length === 0) return null;
-
-  const first = sentences[0];
-  if (countWords(first) > budget) {
-    const clause = first.split(/[,;]/)[0].trim();
-    if (countWords(clause) >= 3 && countWords(clause) <= budget && isSafe(clause, allowAchievement)) {
-      return endCleanly(clause).replace(/"/g, "'");
-    }
-    return null;
-  }
-
-  const kept: string[] = [];
-  let used = 0;
-  for (const s of sentences) {
-    const n = countWords(s);
-    if (used + n > budget) break;
-    kept.push(s);
-    used += n;
-  }
-  return endCleanly(kept.join(" ")).replace(/"/g, "'");
+function safePromisedPhrase(text: string | undefined, budget: number): string | null {
+  const first = splitSentences(tidy(text))[0];
+  if (!first || ABBREVIATION_END.test(first)) return null;
+  const phraseText = first.replace(/[.!?]$/, "").trim();
+  if (!phraseText || countWords(phraseText) > budget) return null;
+  if (THIRD_PERSON.test(phraseText) || PROMISE_WORD.test(phraseText)) return null;
+  if (!isSafe(phraseText, true)) return null;
+  return phraseText.replace(/"/g, "'");
 }
 
 /** A short phrase (occasion or promise detail), with no end punctuation. */
@@ -184,11 +186,8 @@ export function draftFromTemplate(facts: CardFacts, tone: Tone): Draft {
   const greeting = greetingFor(tidy(facts.name));
   const ctx = contextPhrase(facts);
 
-  const notes = summarize(facts.notes, BUDGET.notes, true);
-  const offered = summarize(facts.offered, BUDGET.offered);
-  const notesSentence = notes
-    ? `I keep coming back to our conversation: "${notes}"`
-    : null;
+  // Notes and offered are never repeated; only their presence is acknowledged.
+  const conversationSentence = has(facts.notes) ? "I keep coming back to our conversation." : null;
 
   const sentences: string[] = [];
 
@@ -200,30 +199,32 @@ export function draftFromTemplate(facts: CardFacts, tone: Tone): Draft {
         : "I wanted to send my warm congratulations!",
     );
     sentences.push(`I have been thinking of you${ctx}.`);
-    if (notesSentence) sentences.push(notesSentence);
+    if (conversationSentence) sentences.push(conversationSentence);
   } else if (effectiveTone === "sending_promise") {
-    // promiseDetail wins over promised.
-    const detail = has(facts.promiseDetail)
+    // promiseDetail (typed for this draft) wins over promised.
+    const wanted = has(facts.promiseDetail)
       ? phrase(facts.promiseDetail, BUDGET.promised, true)
-      : null;
-    const promised = has(facts.promiseDetail)
-      ? null
-      : summarize(facts.promised, BUDGET.promised, true);
-    if (detail) {
-      sentences.push(`As I promised, I am sending ${detail}.`);
-    } else if (promised) {
-      sentences.push(`I am following up on what I promised: "${promised}"`);
-    } else {
-      sentences.push("I am writing to follow up on what I promised.");
-    }
+      : safePromisedPhrase(facts.promised, BUDGET.promised);
+    sentences.push(
+      wanted
+        ? `I am following up on what I promised: ${wanted}.`
+        : "I am following up on what I promised.",
+    );
     sentences.push("I would be glad to hear your thoughts.");
-    if (notesSentence) sentences.push(notesSentence);
+    if (conversationSentence) sentences.push(conversationSentence);
   } else {
     sentences.push(`I was thinking of you${ctx} and wanted to say hello.`);
-    const promised = !notes && !offered ? summarize(facts.promised, BUDGET.promised, true) : null;
-    if (notesSentence) sentences.push(notesSentence);
-    if (offered) sentences.push(`Thank you again for your offer: "${offered}"`);
-    if (promised) sentences.push(`I am still keeping in mind what I promised: "${promised}"`);
+    const keepsPromise = !has(facts.notes) && !has(facts.offered) && has(facts.promised);
+    if (conversationSentence) sentences.push(conversationSentence);
+    if (has(facts.offered)) sentences.push("Thank you again for your offer.");
+    if (keepsPromise) {
+      const promised = safePromisedPhrase(facts.promised, BUDGET.promised);
+      sentences.push(
+        promised
+          ? `I am still keeping in mind what I promised: ${promised}.`
+          : "I am still keeping in mind what I promised.",
+      );
+    }
     if (sentences.length === 1) {
       sentences.push("I would love to hear what you are working on these days.");
     }
@@ -239,6 +240,6 @@ export function draftFromTemplate(facts: CardFacts, tone: Tone): Draft {
 function minimalBody(greeting: string): string {
   return assemble(greeting, [
     "I was thinking of you and wanted to say hello.",
-    "I hope all is well with your work.",
+    "I would love to hear what you are working on these days.",
   ]);
 }

@@ -162,7 +162,7 @@ describe("Feature: resurrect, Property 11: request carries no removed parameters
   }
   const okMessage = {
     stop_reason: "end_turn",
-    content: [{ type: "text", text: JSON.stringify({ subject: "Hello", body: "Hi there. Warm wishes." }) }],
+    content: [{ type: "text", text: JSON.stringify({ subject: "A warm hello", body: "Hi there. Warm wishes." }) }],
   };
   const factsArb: fc.Arbitrary<CardFacts> = fc.record(
     { name: fc.string({ minLength: 1, maxLength: 30 }), institution: fc.string({ maxLength: 40 }), notes: fc.string({ maxLength: 80 }) },

@@ -114,7 +114,7 @@ describe("key present, demo off", () => {
   it("returns 200 with an AI draft when the SDK gives a valid JSON reply", async () => {
     const draft = {
       subject: "Checking in",
-      body: "Dear Dr. Okafor,\n\nI hope you are well.\n\nWarm regards.",
+      body: "Dear Dr. Okafor,\n\nI would love to hear what you are exploring.\n\nWarm regards.",
     };
     const create = vi.fn().mockResolvedValue({
       stop_reason: "end_turn",
