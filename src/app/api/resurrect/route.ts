@@ -69,10 +69,14 @@ function errorResponse(
   code: ErrorCode,
   category?: string,
   requestId?: string,
+  reasons?: readonly string[],
 ): Response {
-  // Category, status and the request id only. Never card facts, the key, or upstream text.
+  // Category, status, the request id and fixed reason codes only.
+  // Never card facts, draft or claim text, the key, or upstream text.
   const id = requestId ? ` ${requestId}` : "";
-  console.error(`resurrect: ${category ?? CATEGORIES[code] ?? code} ${status}${id}`);
+  const codes = (reasons ?? []).filter((r) => /^[a-z_]{1,40}$/.test(r)).slice(0, 4);
+  const why = codes.length > 0 ? ` reasons=${codes.join(",")}` : "";
+  console.error(`resurrect: ${category ?? CATEGORIES[code] ?? code} ${status}${id}${why}`);
   const body: ErrorResponse = {
     error: { code, message: MESSAGES[code] ?? MESSAGES.unexpected! },
   };
@@ -191,7 +195,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json(body, { headers: HEADERS });
     } catch (err) {
       if (err instanceof UnreadableOutputError) {
-        return errorResponse(502, "unreadable_result");
+        return errorResponse(502, "unreadable_result", undefined, undefined, err.reasons);
       }
       const mapped = mapClaudeError(err, deadline);
       return errorResponse(mapped.status, mapped.code, mapped.category, mapped.requestId);

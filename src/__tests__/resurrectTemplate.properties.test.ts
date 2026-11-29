@@ -216,7 +216,7 @@ describe("Feature: resurrect, Property 3: the person's own promise may use achie
       { ...base, promised: "the published paper" },
       "sending_promise",
     );
-    expect(body).toContain("I am following up on what I promised: the published paper.");
+    expect(body).toContain("As promised, I am sending the published paper.");
   });
 
   it("keeps a promise detail such as 'the fellowship application draft'", () => {
@@ -224,7 +224,7 @@ describe("Feature: resurrect, Property 3: the person's own promise may use achie
       { ...base, promiseDetail: "the fellowship application draft" },
       "sending_promise",
     );
-    expect(body).toContain("I am following up on what I promised: the fellowship application draft.");
+    expect(body).toContain("As promised, I am sending the fellowship application draft.");
   });
 
   it("still does not repeat an offer like 'The paper was published.' as news", () => {
@@ -284,11 +284,11 @@ describe("Feature: resurrect, Property 4: Template drafts never repeat notes or 
     );
   });
 
-  it("notes are acknowledged without their text; offered only in Quick check-in", () => {
+  it("notes are never acknowledged at all; offered only in Quick check-in", () => {
     fc.assert(
       fc.property(markerTextArb, markerTextArb, toneArb, (notes, offered, tone) => {
         const { body } = draftFromTemplate({ name: "Ana Ruiz", notes, offered, promiseDetail: "my notes", occasion: "the talk" }, tone);
-        expect(body).toContain("I keep coming back to our conversation.");
+        expect(body).not.toContain("conversation");
         const quick = draftFromTemplate({ name: "Ana Ruiz", notes, offered }, "quick_check_in").body;
         expect(quick).toContain("Thank you again for your offer.");
         if (tone !== "quick_check_in") expect(body).not.toContain("your offer");
@@ -330,10 +330,10 @@ describe("Feature: resurrect, Property 4: Template drafts never repeat notes or 
           !p.tokens.some((t) => PRONOUNS.includes(t) || PROMISE_FORMS.includes(t));
         const { body } = draftFromTemplate({ name: "Ana Ruiz", promised: p.text }, "sending_promise");
         if (safe) {
-          expect(body).toContain(`I am following up on what I promised: ${p.first}.`);
+          expect(body).toContain(`As promised, I am sending my ${p.first}.`);
         } else {
           expect(body).toContain("I am following up on what I promised.");
-          expect(body).not.toContain("what I promised:");
+          expect(body).not.toContain("As promised");
           for (const t of p.tokens) if (t.startsWith("qx")) expect(body).not.toContain(t);
         }
         // Only the first sentence is ever used.
@@ -353,7 +353,7 @@ describe("Feature: resurrect, Property 4: Template drafts never repeat notes or 
         (tokens, promised) => {
           const detail = tokens.join(" ");
           const { body } = draftFromTemplate({ name: "Ana Ruiz", promised, promiseDetail: `${detail}.` }, "sending_promise");
-          expect(body).toContain(`I am following up on what I promised: ${detail}.`);
+          expect(body).toContain(`As promised, I am sending my ${detail}.`);
           if (promised) expect(body).not.toContain(stem(sentencesOf(promised)[0]));
         },
       ),
@@ -376,7 +376,7 @@ describe("Feature: resurrect, Property 4: Template drafts never repeat notes or 
 
   it("an occasion or promise detail that contains a quotation mark is still never wrapped in quotes", () => {
     const d = draftFromTemplate({ name: "Ana Ruiz", promiseDetail: 'the "final" draft' }, "sending_promise");
-    expect(d.body).toContain("what I promised: the 'final' draft.");
+    expect(d.body).toContain("As promised, I am sending the 'final' draft.");
     expect(d.body).not.toContain('"');
   });
 
@@ -393,7 +393,7 @@ describe("Feature: resurrect, Property 4: Template drafts never repeat notes or 
   it("a promised phrase of exactly 20 words is used, 21 words is not", () => {
     const w = (n: number) => Array.from({ length: n }, (_, i) => `item${i}`).join(" ");
     const ok = draftFromTemplate({ name: "Ana Ruiz", promised: `${w(20)}.` }, "sending_promise").body;
-    expect(ok).toContain(`what I promised: ${w(20)}.`);
+    expect(ok).toContain(`As promised, I am sending my ${w(20)}.`);
     const long = draftFromTemplate({ name: "Ana Ruiz", promised: `${w(21)}.` }, "sending_promise").body;
     expect(long).toContain("I am following up on what I promised.");
     expect(long).not.toContain("item0");
@@ -415,7 +415,7 @@ describe("Feature: resurrect, template drafter does not repeat private card text
       expect(body).not.toContain("her work");
       expect(body).not.toContain("19th-century");
       expect(body).not.toContain("We talked about");
-      expect(body).toContain("I keep coming back to our conversation.");
+      expect(body).not.toContain("conversation");
     }
   });
 
@@ -428,14 +428,33 @@ describe("Feature: resurrect, template drafter does not repeat private card text
     expect(quick).not.toContain('"');
   });
 
-  it("promised 'the dataset' gives 'what I promised: the dataset.'", () => {
+  it("promised 'the dataset' gives 'As promised, I am sending the dataset.'", () => {
     const { body } = draftFromTemplate({ ...base, promised: "the dataset" }, "sending_promise");
-    expect(body).toContain("I am following up on what I promised: the dataset.");
+    expect(body).toContain("As promised, I am sending the dataset.");
+  });
+
+  it("a bare noun gets 'my': promised 'resume' gives 'As promised, I am sending my resume.'", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "resume" }, "sending_promise");
+    expect(body).toContain("As promised, I am sending my resume.");
+    expect(body).not.toContain("what I promised:");
+  });
+
+  it("a leading verb the person typed is dropped: 'send the paper' gives 'sending the paper'", () => {
+    const { body } = draftFromTemplate({ ...base, promised: "send the paper" }, "sending_promise");
+    expect(body).toContain("As promised, I am sending the paper.");
+  });
+
+  it("the founder's Keanu card gives a natural draft with no invented conversation line", () => {
+    const { body } = draftFromTemplate(
+      { name: "Keanu Reeves", roleType: "target_company", institution: "UCLA", field: "Criminal Justice", whereMet: "Conference", notes: "Follow up quicker with copy of resume", promised: "resume" },
+      "sending_promise",
+    );
+    expect(body).toBe("Dear Keanu,\n\nAs promised, I am sending my resume. I would be glad to hear your thoughts.\n\nWishing you all the best.");
   });
 
   it("a trailing full stop on promised is not doubled", () => {
     const { body } = draftFromTemplate({ ...base, promised: "the dataset." }, "sending_promise");
-    expect(body).toContain("what I promised: the dataset.");
+    expect(body).toContain("As promised, I am sending the dataset.");
     expect(body).not.toContain("..");
   });
 
@@ -451,12 +470,12 @@ describe("Feature: resurrect, template drafter does not repeat private card text
     expect(body).not.toContain("survey data");
   });
 
-  it("promiseDetail 'my archive notes' gives 'what I promised: my archive notes.' and beats promised", () => {
+  it("promiseDetail 'my archive notes' gives 'As promised, I am sending my archive notes.' and beats promised", () => {
     const { body } = draftFromTemplate(
       { ...base, promised: "the dataset", promiseDetail: "my archive notes" },
       "sending_promise",
     );
-    expect(body).toContain("I am following up on what I promised: my archive notes.");
+    expect(body).toContain("As promised, I am sending my archive notes.");
     expect(body).not.toContain("the dataset");
   });
 

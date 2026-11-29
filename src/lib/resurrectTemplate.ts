@@ -6,10 +6,11 @@ import type { CardFacts, Draft, Tone } from "@/types/resurrect";
  * so do NOT import "server-only" here.
  *
  * What the draft repeats from the card (Requirements 4.3, 4.4, 4.5):
- * - notes: NEVER repeated. Card notes are the sender's private notes, written
- *   about the contact in the third person, so pasting them into an email to
- *   that person would say "her work" to her. The draft only says it keeps
- *   coming back to "our conversation".
+ * - notes: NEVER repeated and never acknowledged. Card notes are the sender's
+ *   private notes, written about the contact in the third person, so pasting
+ *   them into an email to that person would say "her work" to her. A line such
+ *   as "I keep coming back to our conversation" claimed more than the card
+ *   says, so the draft says nothing about the notes at all.
  * - offered: NEVER repeated. Quick check-in says "Thank you again for your
  *   offer." and nothing more.
  * - promised: repeated only when it reads safely after a colon: first sentence
@@ -163,6 +164,20 @@ function phrase(
   return null;
 }
 
+const DETERMINER = /^(my|the|a|an|our|this|that|these|those|your)\b/i;
+const LEADING_VERB = /^(?:to\s+)?(?:send|sending|share|sharing|forward|forwarding)\s+/i;
+
+/**
+ * The thing being sent, as a noun phrase for "As promised, I am sending ...".
+ * "resume" becomes "my resume"; "the dataset" stays as it is. A leading verb the
+ * person typed ("send the paper") is dropped so the sentence reads naturally.
+ */
+function sendingObject(phraseText: string): string {
+  const stripped = phraseText.replace(LEADING_VERB, "").trim();
+  const noun = stripped.length > 0 ? stripped : phraseText;
+  return DETERMINER.test(noun) ? noun : `my ${noun}`;
+}
+
 function contextPhrase(facts: CardFacts): string {
   const institution = tidy(facts.institution);
   const field = tidy(facts.field);
@@ -186,9 +201,6 @@ export function draftFromTemplate(facts: CardFacts, tone: Tone): Draft {
   const greeting = greetingFor(tidy(facts.name));
   const ctx = contextPhrase(facts);
 
-  // Notes and offered are never repeated; only their presence is acknowledged.
-  const conversationSentence = has(facts.notes) ? "I keep coming back to our conversation." : null;
-
   const sentences: string[] = [];
 
   if (effectiveTone === "congratulations") {
@@ -199,23 +211,18 @@ export function draftFromTemplate(facts: CardFacts, tone: Tone): Draft {
         : "I wanted to send my warm congratulations!",
     );
     sentences.push(`I have been thinking of you${ctx}.`);
-    if (conversationSentence) sentences.push(conversationSentence);
   } else if (effectiveTone === "sending_promise") {
     // promiseDetail (typed for this draft) wins over promised.
     const wanted = has(facts.promiseDetail)
       ? phrase(facts.promiseDetail, BUDGET.promised, true)
       : safePromisedPhrase(facts.promised, BUDGET.promised);
     sentences.push(
-      wanted
-        ? `I am following up on what I promised: ${wanted}.`
-        : "I am following up on what I promised.",
+      wanted ? `As promised, I am sending ${sendingObject(wanted)}.` : "I am following up on what I promised.",
     );
     sentences.push("I would be glad to hear your thoughts.");
-    if (conversationSentence) sentences.push(conversationSentence);
   } else {
     sentences.push(`I was thinking of you${ctx} and wanted to say hello.`);
     const keepsPromise = !has(facts.notes) && !has(facts.offered) && has(facts.promised);
-    if (conversationSentence) sentences.push(conversationSentence);
     if (has(facts.offered)) sentences.push("Thank you again for your offer.");
     if (keepsPromise) {
       const promised = safePromisedPhrase(facts.promised, BUDGET.promised);

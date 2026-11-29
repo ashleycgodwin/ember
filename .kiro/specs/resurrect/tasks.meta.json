@@ -84,6 +84,16 @@
         "executionId": "b646ce5c-9e57-42cb-a479-84662747be6b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795971707833
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976051201
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976508188
       }
     ],
     "2.3 Write property and boundary tests for the template drafter": [
@@ -106,6 +116,16 @@
         "executionId": "b646ce5c-9e57-42cb-a479-84662747be6b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795971708231
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976051994
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976509008
       }
     ],
     "2.4 Write property tests for the greeting and tone resolution": [
@@ -557,16 +577,6 @@
     ],
     "11.2 Extend `src/lib/resurrectDraft.ts` with the Claude request": [
       {
-        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
-        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
-        "timestamp": 1795730620334
-      },
-      {
-        "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
-        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
-        "timestamp": 1795730703376
-      },
-      {
         "executionId": "b646ce5c-9e57-42cb-a479-84662747be6b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795971374729
@@ -605,6 +615,16 @@
         "executionId": "227b2c63-684c-4fc3-a57f-1f2169350d2b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795975120935
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976053484
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976508077
       }
     ],
     "11.3 Replace the temporary branch in `route.ts` with the real call": [
@@ -617,6 +637,16 @@
         "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795730870418
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976051259
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976510011
       }
     ],
     "11.4 Write request and retry tests with the SDK mocked": [
@@ -639,6 +669,16 @@
         "executionId": "227b2c63-684c-4fc3-a57f-1f2169350d2b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795975121297
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976051037
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976605205
       }
     ],
     "11.5 Write error mapping and no-leak tests": [
@@ -661,6 +701,16 @@
         "executionId": "227b2c63-684c-4fc3-a57f-1f2169350d2b",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795975122125
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976054085
+      },
+      {
+        "executionId": "bf167510-75c1-4d15-91f9-40161cfa416b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795976511123
       }
     ],
     "11.6 Write the key-safety and structure checks": [

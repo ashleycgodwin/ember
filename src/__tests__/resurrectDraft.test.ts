@@ -169,16 +169,16 @@ describe("the fixed system prompts", () => {
     "60 characters",
   ];
 
-  it("the full prompt carries each core rule and is under 900 words", () => {
+  it("the full prompt carries each core rule and is under 1000 words", () => {
     for (const rule of CORE_RULES) expect(SYSTEM_PROMPT.toLowerCase()).toContain(rule.toLowerCase());
-    expect(words(SYSTEM_PROMPT)).toBeLessThan(900);
+    expect(words(SYSTEM_PROMPT)).toBeLessThan(1000);
   });
 
-  it("the short prompt carries the core rules and is under 300 words", () => {
+  it("the short prompt carries the core rules and is under 400 words", () => {
     for (const rule of ["specific detail", "give something of value", "one small ask", "easy out", "just checking in", "second person", "60 characters"]) {
       expect(SYSTEM_PROMPT_SHORT.toLowerCase()).toContain(rule.toLowerCase());
     }
-    expect(words(SYSTEM_PROMPT_SHORT)).toBeLessThan(300);
+    expect(words(SYSTEM_PROMPT_SHORT)).toBeLessThan(400);
   });
 
   it("both prompts ban the variants and set the first-sentence rule", () => {
