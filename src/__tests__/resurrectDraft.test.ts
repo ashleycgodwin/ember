@@ -156,9 +156,9 @@ describe("the fixed system prompts", () => {
     "60 characters",
   ];
 
-  it("the full prompt carries each core rule and is under 600 words", () => {
+  it("the full prompt carries each core rule and is under 800 words", () => {
     for (const rule of CORE_RULES) expect(SYSTEM_PROMPT.toLowerCase()).toContain(rule.toLowerCase());
-    expect(words(SYSTEM_PROMPT)).toBeLessThan(600);
+    expect(words(SYSTEM_PROMPT)).toBeLessThan(800);
   });
 
   it("the short prompt carries the core rules and is under 220 words", () => {
@@ -182,6 +182,26 @@ describe("the fixed system prompts", () => {
       "Do not open with a pleasantry. The first sentence is the specific detail from the facts, or thanks for what they offered or said.",
     );
     expect(SYSTEM_PROMPT_SHORT.toLowerCase()).toContain("no check-ins");
+  });
+
+  it("both prompts explain the labelled keys, promises, attachments and interests", () => {
+    const full = SYSTEM_PROMPT;
+    expect(full).toContain("The facts use labelled keys.");
+    expect(full).toContain("contact_works_or_studies_at is where the CONTACT works or studies.");
+    expect(full).toContain("It is not something the sender or the contact is interested in");
+    expect(full).toContain("sender_private_notes are the sender's private reminders about the contact.");
+    expect(full).toContain("Never turn a note into a promise, a request, an attachment or a task, and never repeat it.");
+    expect(full).toContain("Only sender_promised_to_send or promise_detail_typed_by_sender is a promise.");
+    expect(full).toContain('Never write "as promised", "as I promised" or "I promised" unless one of those is present.');
+    expect(full).toContain("Never say that anything is attached, enclosed or included with the email.");
+    expect(full).toContain("You cannot attach files.");
+    expect(full).toContain("Never say what the sender or the contact is interested in unless a fact says so.");
+    const short = SYSTEM_PROMPT_SHORT;
+    expect(short).toContain("contact_works_or_studies_at is where the contact works");
+    expect(short).toContain("sender_private_notes are private background and never promises");
+    expect(short).toContain('Write "as promised" only when a promise fact is given.');
+    expect(short).toContain("Never say anything is attached or enclosed.");
+    expect(short).toContain("Never state anyone's interests.");
   });
 
   it("the full prompt has the shape-only example and its caveat", () => {
@@ -258,9 +278,19 @@ describe("prompt injection", () => {
     const msg = userMessageOf(create.mock.calls[0]);
     expect(msg).not.toMatch(/leak-me|admin|evil|123/);
     const json = JSON.parse(msg.slice(msg.indexOf("{"), msg.lastIndexOf("}") + 1));
-    const allowed = ["name", "institution", "field", "notes", "promised", "offered", "Occasion", "Promise_Detail"];
+    const allowed = [
+      "contact_name",
+      "contact_works_or_studies_at",
+      "contact_field",
+      "sender_private_notes",
+      "sender_promised_to_send",
+      "contact_offered_to_send",
+      "occasion_to_celebrate",
+      "promise_detail_typed_by_sender",
+    ];
     expect(Object.keys(json).every((k) => allowed.includes(k))).toBe(true);
-    expect(json.name).toBe("Dr. Mira Okafor");
+    expect(json.contact_name).toBe("Dr. Mira Okafor");
+    expect(json.sender_private_notes).toBe("likes tea");
   });
 
   it("drops extra fields from the reply", async () => {

@@ -30,7 +30,10 @@ export type RejectReason =
   | "unknown_email"
   | "generic_phrase"
   | "pressure_phrase"
-  | "generic_subject";
+  | "generic_subject"
+  | "attachment_claim"
+  | "invented_promise"
+  | "misread_institution";
 
 export type SuggestionResult =
   | { ok: true; draft: Draft }
@@ -143,7 +146,36 @@ function hasUnknownEmail(text: string, knownFacts: string): boolean {
   return found.some((address) => !knownFacts.includes(address.toLowerCase()));
 }
 
-/** Steps 1 to 8 of the design. Never shortens or rewrites text. */
+/** Requirement 8.14: Ember cannot attach files, so the body must never say it did. */
+const ATTACHMENT_CLAIM =
+  /\b(?:attached|attachment|attachments|enclosed|enclosing|attaching)\b|along with this (?:email|note|message|letter)/i;
+
+/** Requirement 8.14: a promise wording is only allowed when the card holds a promise. */
+const PROMISE_WORDING = /\b(?:as (?:i )?promised|i promised|i had promised)\b/i;
+
+function isBlank(value: string | undefined): boolean {
+  return value === undefined || value.trim().length === 0;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** True when the body says someone is interested in the contact's institution. */
+function misreadsInstitution(body: string, institution: string | undefined): boolean {
+  const name = straighten((institution ?? "").trim());
+  if (name.length < 2) return false;
+  const inst = escapeRegExp(name).replace(/\s+/g, "\\s+");
+  const end = "(?![\\p{L}\\p{N}])";
+  const pattern = new RegExp(
+    `\\binterest(?:s|ed)?\\s+(?:in|about)\\s+(?:(?:the|your|their)\\s+)?${inst}${end}` +
+      `|\\b(?:your|their|our)\\s+(?:interest|passion)\\s+for\\s+${inst}${end}`,
+    "iu",
+  );
+  return pattern.test(straighten(body));
+}
+
+/** Steps 1 to 9 of the design. Never shortens or rewrites text. */
 export function suggestionCheck(raw: unknown, facts: CardFacts): SuggestionResult {
   // 1. Object only; keep just subject and body.
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
@@ -186,7 +218,15 @@ export function suggestionCheck(raw: unknown, facts: CardFacts): SuggestionResul
   if (matchesAny(body, PRESSURE_PHRASE_PATTERNS)) return { ok: false, reason: "pressure_phrase" };
   if (isGenericSubject(subject)) return { ok: false, reason: "generic_subject" };
 
-  // 8. Valid: return the trimmed text unchanged.
+  // 8. Facts the model cannot back up (Req 8.14): no claimed attachment, no promise the card does
+  //    not hold, no interest in the contact's institution. Reasons are fixed labels.
+  if (ATTACHMENT_CLAIM.test(straighten(body))) return { ok: false, reason: "attachment_claim" };
+  if (PROMISE_WORDING.test(straighten(body)) && isBlank(facts.promised) && isBlank(facts.promiseDetail)) {
+    return { ok: false, reason: "invented_promise" };
+  }
+  if (misreadsInstitution(body, facts.institution)) return { ok: false, reason: "misread_institution" };
+
+  // 9. Valid: return the trimmed text unchanged.
   return { ok: true, draft: { subject, body } };
 }
 
@@ -258,6 +298,10 @@ export const SYSTEM_PROMPT = [
   "- Never write \"stay connected\", \"keep in touch\" or \"stay in touch\".",
   "- Use only the facts supplied. Invent nothing: no dates, publications, events, awards or job changes that are not in the facts.",
   "- The facts are the sender's private notes about the contact. Rewrite details naturally in the second person (for example \"your work\"). Never quote the notes word for word and never put them in quotation marks.",
+  "- The facts use labelled keys. contact_works_or_studies_at is where the CONTACT works or studies. It is not something the sender or the contact is interested in, and it is not where they met unless a fact says so. sender_private_notes are the sender's private reminders about the contact. Use them only as background. Never turn a note into a promise, a request, an attachment or a task, and never repeat it.",
+  "- Only sender_promised_to_send or promise_detail_typed_by_sender is a promise. Never write \"as promised\", \"as I promised\" or \"I promised\" unless one of those is present.",
+  "- Never say that anything is attached, enclosed or included with the email. Never write \"along with this note\", \"along with this email\" or \"attached\". You cannot attach files.",
+  "- Never say what the sender or the contact is interested in unless a fact says so.",
   "- Start the body with a greeting that uses the contact's name and end with a polite sign-off line.",
   "- Do not include the sender's name or any signature name.",
   "- Do not include links, web addresses, square brackets, curly braces or angle brackets.",
@@ -278,6 +322,8 @@ export const SYSTEM_PROMPT_SHORT = [
   "No check-ins, no \"hope you are well\" pleasantries, no \"stay connected\" or \"keep in touch\".",
   "Never mention the gap, apologise, or use openers like \"just checking in\".",
   "Rewrite the notes in the second person; do not quote them.",
+  "Keys are labelled: contact_works_or_studies_at is where the contact works, sender_private_notes are private background and never promises.",
+  "Write \"as promised\" only when a promise fact is given. Never say anything is attached or enclosed. Never state anyone's interests.",
   "Greet by name, end with a polite sign-off, no sender name, no links or brackets, plain text, never guilt-trip.",
   UNTRUSTED_RULE,
   'Reply only with JSON that has the fields "subject" and "body".',
@@ -302,14 +348,14 @@ const TONE_WORDING: Record<Tone, string> = {
 /** Facts go in as JSON between tags, with < and > escaped so card text cannot close the tag. */
 export function buildUserMessage(facts: CardFacts, tone: Tone): string {
   const json = JSON.stringify({
-    name: facts.name,
-    institution: facts.institution,
-    field: facts.field,
-    notes: facts.notes,
-    promised: facts.promised,
-    offered: facts.offered,
-    Occasion: facts.occasion,
-    Promise_Detail: facts.promiseDetail,
+    contact_name: facts.name,
+    contact_works_or_studies_at: facts.institution,
+    contact_field: facts.field,
+    sender_private_notes: facts.notes,
+    sender_promised_to_send: facts.promised,
+    contact_offered_to_send: facts.offered,
+    occasion_to_celebrate: facts.occasion,
+    promise_detail_typed_by_sender: facts.promiseDetail,
   })
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e");

@@ -22,7 +22,7 @@ import type { CardFacts, Tone } from "@/types/resurrect";
  * Feature: resurrect, Property 8: The Suggestion_Check accepts only
  * shape-valid drafts and is idempotent
  *
- * **Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.10, 8.11, 8.13, 11.4, 11.5, 21.5, 21.9**
+ * **Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.10, 8.11, 8.13, 8.14, 11.4, 11.5, 21.5, 21.9**
  */
 
 const REASONS: RejectReason[] = [
@@ -38,6 +38,9 @@ const REASONS: RejectReason[] = [
   "generic_phrase",
   "pressure_phrase",
   "generic_subject",
+  "attachment_claim",
+  "invented_promise",
+  "misread_institution",
 ];
 
 const KNOWN_EMAIL = "lena.hartmann@physics.example.edu";
@@ -313,7 +316,10 @@ describe("EXAMPLE_DRAFTS", () => {
     for (const name of names) {
       it(`${tone} for "${name}" passes the check and stays within the limits`, () => {
         const draft = EXAMPLE_DRAFTS[tone](name);
-        expect(suggestionCheck(draft, { name })).toEqual({ ok: true, draft });
+        // The "Sending what I promised" example presupposes a promise on the card (without one, the
+        // app switches to Quick check-in), so it is checked against facts that hold a promise.
+        const facts = tone === "sending_promise" ? { name, promiseDetail: "something to send" } : { name };
+        expect(suggestionCheck(draft, facts)).toEqual({ ok: true, draft });
         expect(countWords(draft.body)).toBeLessThanOrEqual(WORD_LIMIT);
         expect(draft.subject.length).toBeLessThanOrEqual(SUBJECT_LIMIT);
       });
@@ -448,5 +454,169 @@ describe("outreach style rules (Requirement 8.13)", () => {
     const first = suggestionCheck(raw, FACTS);
     expect(suggestionCheck(raw, FACTS)).toEqual(first);
     expect(raw).toEqual(copy);
+  });
+});
+
+// ---------- Requirement 8.14: attachments, invented promises, misread institution ----------
+
+const BUG_FACTS: CardFacts = {
+  name: "Keanu Reeves",
+  institution: "UCLA",
+  field: "Criminal Justice",
+  notes: "Follow up quicker with copy of resume",
+};
+const BUG_BODY =
+  "Thank you for your interest in UCLA and for the conversation we had. As promised, I am sending my resume along with this note, so you can see more of my background. I would welcome any thoughts you have on it, if the timing suits you.";
+const NEW_REASONS = ["attachment_claim", "invented_promise", "misread_institution"];
+const wrapBody = (middle: string) => `Dear Keanu,\n\n${middle}\n\nWith thanks.`;
+const check = (middle: string, facts: CardFacts) =>
+  suggestionCheck({ subject: "Your talk", body: wrapBody(middle) }, facts);
+
+describe("Feature: resurrect, Property 8: attachment, promise and institution checks (Req 8.14)", () => {
+  it("rejects the founder's real pasted draft with one of the three new reasons", () => {
+    const result = suggestionCheck({ subject: "Your talk", body: BUG_BODY }, BUG_FACTS);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(NEW_REASONS).toContain(result.reason);
+  });
+
+  it("rejects each kind of claim with its own reason", () => {
+    expect(check("I have attached my resume.", FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
+    expect(check("My CV is enclosed.", FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
+    expect(check("I am sending it along with this email.", FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
+    expect(check("As promised, here is a summary.", FACTS)).toEqual({ ok: false, reason: "invented_promise" });
+    expect(check("As I promised, I will share notes.", FACTS)).toEqual({ ok: false, reason: "invented_promise" });
+    expect(check("I promised a summary.", FACTS)).toEqual({ ok: false, reason: "invented_promise" });
+    expect(check("Thank you for your interest in Example University.", FACTS)).toEqual({
+      ok: false,
+      reason: "misread_institution",
+    });
+    expect(check("I admire your passion for Example University.", FACTS)).toEqual({
+      ok: false,
+      reason: "misread_institution",
+    });
+    expect(check("You were interested in the Example University programme.", FACTS)).toEqual({
+      ok: false,
+      reason: "misread_institution",
+    });
+  });
+
+  it("accepts the allowed wordings", () => {
+    const uclaFacts: CardFacts = { name: "Keanu Reeves", institution: "UCLA" };
+    expect(check("I am happy to send my resume.", uclaFacts).ok).toBe(true);
+    expect(check("Thank you for our conversation at UCLA.", uclaFacts).ok).toBe(true);
+    expect(check("I enjoyed hearing about your work at UCLA.", uclaFacts).ok).toBe(true);
+    expect(check("I enjoyed the talks you included.", uclaFacts).ok).toBe(true);
+    expect(check("I am happy to send it if the timing suits you.", uclaFacts).ok).toBe(true);
+  });
+
+  it("accepts 'as promised' when the card holds a promise or a Promise_Detail", () => {
+    const body = "As promised, I am sending the dataset.";
+    expect(check(body, { ...FACTS, promised: "the dataset" }).ok).toBe(true);
+    expect(check(body, { ...FACTS, promiseDetail: "the dataset" }).ok).toBe(true);
+    expect(check(body, { ...FACTS, promised: "   ", promiseDetail: "" })).toEqual({
+      ok: false,
+      reason: "invented_promise",
+    });
+  });
+
+  it("ignores a one-character institution and never throws on odd institution text", () => {
+    expect(check("Thank you for your interest in X.", { name: "A", institution: "X" }).ok).toBe(true);
+    for (const institution of ["(", "[a-", "a+b", "\\", "C++ Lab", "St. John's"]) {
+      expect(() => check("Thank you.", { name: "A", institution })).not.toThrow();
+    }
+    expect(check("Thank you for your interest in C++ Lab.", { name: "A", institution: "C++ Lab" })).toEqual({
+      ok: false,
+      reason: "misread_institution",
+    });
+  });
+
+  it("the example drafts still pass, with and without a promise on the card", () => {
+    for (const tone of ["quick_check_in", "congratulations"] as Tone[]) {
+      const d = EXAMPLE_DRAFTS[tone]("Dr. Lena Hartmann");
+      expect(suggestionCheck(d, FACTS).ok).toBe(true);
+      expect(suggestionCheck(d, { ...FACTS, promised: "a paper" }).ok).toBe(true);
+    }
+  });
+
+  it("the 'Sending what I promised' example needs a promise on the card, and says so when there is none", () => {
+    const d = EXAMPLE_DRAFTS.sending_promise("Dr. Lena Hartmann");
+    expect(suggestionCheck(d, { ...FACTS, promised: "a paper" }).ok).toBe(true);
+    expect(suggestionCheck(d, { ...FACTS, promiseDetail: "my notes" }).ok).toBe(true);
+    // No promise on the card: the same email would be an invented promise, so it is rejected.
+    expect(suggestionCheck(d, FACTS)).toEqual({ ok: false, reason: "invented_promise" });
+  });
+
+  const PROMISE_WORDS = ["as promised", "As I promised", "I promised", "i had promised", "AS PROMISED"];
+  const SAFE_SENTENCES = [
+    "Thank you for the conversation.",
+    "I am happy to send my resume.",
+    "I enjoyed the talks you included.",
+    "I would love to hear about your work.",
+  ];
+  const promiseFactArb = fc.constantFrom(undefined, "", "   ", "the dataset", "a draft paper");
+
+  it("invented_promise fires exactly when promise words appear and no promise fact exists", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...SAFE_SENTENCES),
+        fc.option(fc.constantFrom(...PROMISE_WORDS), { nil: undefined }),
+        promiseFactArb,
+        promiseFactArb,
+        (sentence, promiseWords, promised, promiseDetail) => {
+          const middle = promiseWords ? `${promiseWords}, ${sentence}` : sentence;
+          const facts: CardFacts = { name: "Dr. Lena Hartmann", promised, promiseDetail };
+          const result = check(middle, facts);
+          const hasPromiseFact = [promised, promiseDetail].some((v) => (v ?? "").trim() !== "");
+          if (promiseWords && !hasPromiseFact) {
+            expect(result).toEqual({ ok: false, reason: "invented_promise" });
+          } else {
+            expect(result.ok).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+
+  it("attachment_claim never fires on bodies without the listed words", () => {
+    fc.assert(
+      fc.property(fc.array(wordArb, { minLength: 1, maxLength: 20 }), (words) => {
+        const result = check(`${words.join(" ")}.`, FACTS);
+        if (!result.ok) expect(result.reason).not.toBe("attachment_claim");
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("attachment_claim fires on each listed word placed anywhere", () => {
+    const words = ["attached", "attachment", "attachments", "enclosed", "enclosing", "attaching", "Attached"];
+    fc.assert(
+      fc.property(fc.constantFrom(...words), wordsArb(3), wordsArb(3), (w, a, b) => {
+        expect(check(`${a} ${w} ${b}.`, FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it("stays pure and idempotent, and reasons stay in the fixed list", () => {
+    const raws = [
+      { subject: "Your talk", body: BUG_BODY },
+      { subject: "Your talk", body: wrapBody("As promised, I attached it.") },
+      { subject: "Your talk", body: wrapBody("I am happy to send my resume.") },
+    ];
+    fc.assert(
+      fc.property(fc.constantFrom(...raws), fc.constantFrom(BUG_FACTS, FACTS, { name: "A" }), (raw, facts) => {
+        const copy = JSON.parse(JSON.stringify(raw));
+        const first = suggestionCheck(raw, facts);
+        expect(suggestionCheck(raw, facts)).toEqual(first);
+        expect(raw).toEqual(copy);
+        if (first.ok) expect(suggestionCheck(first.draft, facts)).toEqual(first);
+        else {
+          expect(REASONS).toContain(first.reason);
+          expect(JSON.stringify(first)).not.toMatch(/UCLA|resume|Keanu/);
+        }
+      }),
+      { numRuns: 100 },
+    );
   });
 });

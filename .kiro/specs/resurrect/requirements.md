@@ -167,7 +167,7 @@ Ember never sends email. A message leaves only through the person's own email ap
 4. THE Draft_Route SHALL run on every request and SHALL NOT serve a cached response.
 5. WHEN the Draft_Route receives a request with any HTTP method other than POST, THE Draft_Route SHALL return the HTTP status 405 and an Error_Response.
 6. THE Draft_Route SHALL use a fixed server-side instruction that tells the model to write one email under 100 words from the supplied facts only, in the chosen Tone, with no invented facts, opening with a specific detail from the facts, giving before asking, making at most one small ask with an easy out, never mentioning the length of silence or apologising for it, never using generic openers such as "just checking in", and rewording the card's notes in the second person instead of quoting them.
-7. THE Draft_Route SHALL send the Card_Facts to the Claude_API as separate data, apart from the fixed instruction.
+7. THE Draft_Route SHALL send the Card_Facts to the Claude_API as separate data, apart from the fixed instruction, with labels that state who each fact is about (for example `contact_works_or_studies_at` and `sender_private_notes`) so that the model cannot mistake the contact's institution for a shared interest or a private note for a promise.
 8. THE Draft_Route SHALL limit the model's reply to a fixed maximum length so that a single request has a bounded cost.
 9. THE Draft_Route SHALL stop waiting for the Claude_API after 20 seconds.
 10. WHILE a request is in progress, THE Resurrect_Panel SHALL show the message "Sparking up a draft…" in a Live_Region with `role="status"` and SHALL keep the Tone choice and the delivery buttons usable for the existing text.
@@ -195,6 +195,7 @@ Ember never sends email. A message leaves only through the person's own email ap
 11. FOR ALL Drafts returned by the Draft_Route, passing the Draft through the Suggestion_Check again SHALL produce an identical Draft (idempotence property).
 12. THE Resurrect_Panel SHALL display Draft text as plain text and SHALL NOT interpret it as HTML.
 13. IF the body contains a generic opener or check-in phrase (for example "just checking in", "wanted to check in", "touching base", "circling back"), a wellbeing pleasantry (for example "I hope you are doing well" or "I hope Zurich is treating you well"), a "stay connected" or "keep in touch" closing, or guilt or pressure phrasing about silence (for example an apology for the silence, "it has been a while", "haven't heard back"), THEN THE Suggestion_Check SHALL reject the Draft. IF the subject is only a generic word or phrase such as "Quick question", "Hello", "Following up" or "Just checking in", THEN THE Suggestion_Check SHALL reject the Draft. Easy outs such as "No pressure at all if the timing is tight" are allowed.
+14. IF the body claims that something is attached or enclosed, or says "as promised", "as I promised" or "I promised" when the Card_Facts hold no promised value and no Promise_Detail, or says the contact or the person is interested in the contact's institution, THEN THE Suggestion_Check SHALL reject the Draft.
 
 ### Requirement 9: Treat card text as data, not instructions
 

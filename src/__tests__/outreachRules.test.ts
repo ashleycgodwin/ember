@@ -106,7 +106,9 @@ describe("our own drafts pass both checkers", () => {
   for (const tone of tones) {
     it(`EXAMPLE_DRAFTS ${tone}`, () => {
       const d = EXAMPLE_DRAFTS[tone]("Dr. Amara Okafor");
-      expect(suggestionCheck(d, { name: "Dr. Amara Okafor" }).ok).toBe(true);
+      // The promise example presupposes a promise on the card.
+      const facts = tone === "sending_promise" ? { name: "Dr. Amara Okafor", promiseDetail: "something to send" } : { name: "Dr. Amara Okafor" };
+      expect(suggestionCheck(d, facts).ok).toBe(true);
       expect(scriptFlags(SUBJECT, d.body)).toBe(false);
     });
   }
