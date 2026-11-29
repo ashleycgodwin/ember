@@ -319,6 +319,71 @@ describe("email link, word count and length hint", () => {
   });
 });
 
+describe("file reminder (Requirement 15.11)", () => {
+  const REMINDER = "Sending a file? Attach it in your email app before you send.";
+  const copyButton = () => button("Copy to clipboard");
+  const emailLink = () =>
+    Array.from(dialog().querySelectorAll("a")).find((a) => a.textContent?.trim() === "Open in my email app")!;
+  const reminder = () =>
+    Array.from(dialog().querySelectorAll("p")).find((p) => p.textContent === REMINDER) ?? null;
+
+  it("is absent for an ordinary draft and nothing points at it", async () => {
+    await openPanel();
+    expect(reminder()).toBeNull();
+    expect(copyButton().hasAttribute("aria-describedby")).toBe(false);
+    expect(emailLink().hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("appears for the 'Sending what I promised' tone and is linked from both controls", async () => {
+    currentContact = { ...contact, promised: "a copy of my resume" };
+    await openPanel();
+    click(radio("Sending what I promised"));
+    await settle();
+    const note = reminder();
+    expect(note).not.toBeNull();
+    expect(note!.id).toBeTruthy();
+    expect(note!.getAttribute("role")).toBeNull();
+    expect(note!.getAttribute("aria-live")).toBeNull();
+    expect(copyButton().getAttribute("aria-describedby")).toBe(note!.id);
+    expect(emailLink().getAttribute("aria-describedby")).toBe(note!.id);
+  });
+
+  it("does not appear for 'Sending what I promised' when there is no promise to send", async () => {
+    await openPanel();
+    click(radio("Sending what I promised"));
+    await settle();
+    expect(reminder()).toBeNull();
+  });
+
+  it("appears in Quick check-in when the draft says 'attached', and when the person types it", async () => {
+    requestDraftMock.mockResolvedValue({
+      ok: true as const,
+      draft: { subject: "Hello", body: "I have attached my resume." },
+      source: "ai" as const,
+    });
+    await openPanel();
+    expect(reminder()).not.toBeNull();
+    // Removing the word hides it again; typing it into the subject shows it again.
+    typeInto(message(), "I would love to hear from you.");
+    expect(reminder()).toBeNull();
+    typeInto(subject(), "Resume Attached");
+    expect(reminder()).not.toBeNull();
+    typeInto(subject(), "Hello");
+    typeInto(message(), "It comes along with this email.");
+    expect(reminder()).not.toBeNull();
+    typeInto(message(), "The unattached part is fine.");
+    expect(reminder()).toBeNull();
+  });
+
+  it("never changes the card", async () => {
+    currentContact = { ...contact, promised: "a copy of my resume" };
+    await openPanel();
+    click(radio("Sending what I promised"));
+    await settle();
+    expect(logInteraction).not.toHaveBeenCalled();
+  });
+});
+
 describe("what is stored and shown (21.19, 8.12)", () => {
   it("never writes the draft to localStorage", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");

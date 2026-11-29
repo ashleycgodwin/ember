@@ -1,3 +1,5 @@
+import type { RecruiterMode, RoleType } from "@/types/contact";
+
 export type Tone = "quick_check_in" | "congratulations" | "sending_promise";
 export type DraftSource = "ai" | "example" | "template";
 
@@ -5,6 +7,9 @@ export interface CardFacts {
   name: string; // required, <= 200 chars
   institution?: string; // <= 200
   field?: string; // <= 200
+  whereMet?: string; // <= 200
+  roleType?: RoleType; // one of the eight role types
+  recruiterMode?: RecruiterMode; // only meaningful for hiring_manager_recruiter
   notes?: string; // <= 1000
   promised?: string; // <= 1000
   offered?: string; // <= 1000

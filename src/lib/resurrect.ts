@@ -9,6 +9,9 @@ import type { CardFacts } from "@/types/resurrect";
 /** Longest mailto link we hand to an email app (Requirement 15.7). */
 export const MAILTO_MAX_LENGTH = 1800;
 
+/** Longest "where we met" we send for drafting. */
+export const WHERE_MET_MAX_LENGTH = 200;
+
 /** Longest saved fact we send for drafting (notes, promised, offered). */
 export const FACT_MAX_LENGTH = 1000;
 
@@ -53,6 +56,11 @@ export function factsFromContact(
     name: contact.name,
     institution: contact.institution,
     field: contact.field,
+    whereMet:
+      contact.whereMet === undefined ? undefined : clip(contact.whereMet, WHERE_MET_MAX_LENGTH),
+    roleType: contact.roleType,
+    recruiterMode:
+      contact.roleType === "hiring_manager_recruiter" ? contact.recruiterMode : undefined,
     notes: clipOptional(contact.notes),
     promised: clipOptional(contact.promised),
     offered: clipOptional(contact.offered),

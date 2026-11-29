@@ -12,6 +12,8 @@ import {
   UnreadableOutputError,
 } from "@/lib/resurrectDraft";
 import { resolveTone } from "@/lib/resurrectTemplate";
+import { RECRUITER_MODES, ROLE_TYPES } from "@/types/contact";
+import type { RecruiterMode, RoleType } from "@/types/contact";
 import type {
   CardFacts,
   ErrorCode,
@@ -78,9 +80,13 @@ function errorResponse(
 }
 
 /** Per-field character limits (Requirement 12.9). */
-const FIELD_LIMITS: Record<Exclude<keyof CardFacts, "name">, number> = {
+const FIELD_LIMITS: Record<
+  Exclude<keyof CardFacts, "name" | "roleType" | "recruiterMode">,
+  number
+> = {
   institution: 200,
   field: 200,
+  whereMet: 200,
   notes: 1000,
   promised: 1000,
   offered: 1000,
@@ -113,6 +119,17 @@ function parseRequest(json: unknown): { tone: Tone; facts: CardFacts } | null {
     if (typeof value !== "string") return null;
     if (value.length > FIELD_LIMITS[key]) return null;
     clean[key] = value;
+  }
+  // Role type and recruiter mode must be one of the known values when present.
+  if (facts.roleType !== undefined) {
+    if (typeof facts.roleType !== "string") return null;
+    if (!(ROLE_TYPES as readonly string[]).includes(facts.roleType)) return null;
+    clean.roleType = facts.roleType as RoleType;
+  }
+  if (facts.recruiterMode !== undefined) {
+    if (typeof facts.recruiterMode !== "string") return null;
+    if (!(RECRUITER_MODES as readonly string[]).includes(facts.recruiterMode)) return null;
+    clean.recruiterMode = facts.recruiterMode as RecruiterMode;
   }
   return { tone: tone as Tone, facts: clean };
 }

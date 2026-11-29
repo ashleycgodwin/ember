@@ -62,6 +62,10 @@ const HAND_COPY =
 const EMAIL_HINT = "Add your contact's email address in your email app.";
 const LONG_HINT =
   "This message is a bit long to open directly. Please use Copy to clipboard.";
+const ATTACH_REMINDER = "Sending a file? Attach it in your email app before you send.";
+/** Whole words that mean the text talks about an attached file (case-insensitive). */
+const ATTACHMENT_WORDS =
+  /\b(?:attached|attachments?|enclosed|enclosing|attaching|included)\b|\balong with this (?:email|note|message|letter)\b/i;
 const OVER_LENGTH_HINT =
   "A shorter note is easier to answer. This one is longer than 119 words.";
 
@@ -77,6 +81,7 @@ export default function ResurrectPanel({ contact, onClose, onFinished }: Resurre
   const confirmButtonId = `${uid}-confirm-replace`;
 
   const doneButtonId = `${uid}-done`;
+  const attachReminderId = `${uid}-attach-reminder`;
   const { config } = useThresholds();
 
   const [phase, setPhase] = useState<Phase>("drafting");
@@ -244,12 +249,20 @@ export default function ResurrectPanel({ contact, onClose, onFinished }: Resurre
     returnFocusToOrigin();
   }
 
-  const { hint: toneHint } = resolveTone(applied.tone, {
+  const { hint: toneHint, effectiveTone } = resolveTone(applied.tone, {
     name: contact.name,
     promised: contact.promised,
     occasion: applied.occasion,
     promiseDetail: applied.promiseDetail,
   });
+
+  // Show the file reminder when the text (including the person's edits) talks about an attached
+  // file, or when the draft is the "Sending what I promised" tone. It never changes the card.
+  const showAttachReminder =
+    effectiveTone === "sending_promise" ||
+    ATTACHMENT_WORDS.test(subject) ||
+    ATTACHMENT_WORDS.test(body);
+  const reminderDescribedBy = showAttachReminder ? attachReminderId : undefined;
 
   // Rebuilt from the current field values on every render.
   const mailto = buildMailto(subject, body);
@@ -467,14 +480,27 @@ export default function ResurrectPanel({ contact, onClose, onFinished }: Resurre
 
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
-              <Button variant="secondary" onClick={handleCopy}>
+              <Button
+                variant="secondary"
+                onClick={handleCopy}
+                aria-describedby={reminderDescribedBy}
+              >
                 Copy to clipboard
               </Button>
               {/* A real link: keyboard operable and needs no JavaScript to follow. */}
-              <a href={mailto} className={buttonClasses("secondary")}>
+              <a
+                href={mailto}
+                className={buttonClasses("secondary")}
+                aria-describedby={reminderDescribedBy}
+              >
                 Open in my email app
               </a>
             </div>
+            {showAttachReminder && (
+              <p id={attachReminderId} className="text-xs text-muted">
+                {ATTACH_REMINDER}
+              </p>
+            )}
             <p className="text-xs text-muted">{EMAIL_HINT}</p>
             {mailtoTooLong && <p className="text-xs text-muted">{LONG_HINT}</p>}
           </div>

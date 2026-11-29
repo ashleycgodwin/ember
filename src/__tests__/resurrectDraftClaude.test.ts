@@ -12,6 +12,7 @@ import {
   draftWithClaude,
 } from "@/lib/resurrectDraft";
 import type { Deadline } from "@/lib/claude";
+import { createFakeClaude } from "./helpers/fakeClaude";
 import type { CardFacts } from "@/types/resurrect";
 
 const facts: CardFacts = { name: "Dr. Okafor", notes: "We talked about glaciers." };
@@ -31,10 +32,13 @@ function deadline(remaining = 20_000): Deadline {
   };
 }
 
+// CHANGED (pass two): a good draft now also gets a fact-check call, so the fake answers by call
+// type. Replies passed here are DRAFT replies; fact checks answer {"claims":[]} (all supported)
+// unless a test queues something else. `create` records every call, draft and fact check.
 function fakeClient(...replies: unknown[]) {
-  const create = vi.fn();
-  for (const r of replies) create.mockResolvedValueOnce(r);
-  return { client: { messages: { create } } as unknown as Anthropic, create };
+  const fake = createFakeClaude();
+  fake.queueDraft(...replies);
+  return { client: fake.client, create: fake.create, fake };
 }
 
 describe("draftWithClaude", () => {
@@ -42,6 +46,8 @@ describe("draftWithClaude", () => {
     const { client, create } = fakeClient(textReply(good));
     const d = deadline();
     await draftWithClaude(client, facts, "quick_check_in", d);
+    // CHANGED: one draft call plus one fact-check call.
+    expect(create).toHaveBeenCalledTimes(2);
     const [params, options] = create.mock.calls[0];
     expect(params.model).toBe("claude-haiku-5-5");
     expect(params.max_tokens).toBe(600);
@@ -60,7 +66,8 @@ describe("draftWithClaude", () => {
       reply([{ type: "thinking", thinking: "hmm" }, { type: "text", text: JSON.stringify(good) }]),
     );
     expect(await draftWithClaude(client, facts, "quick_check_in", deadline())).toEqual(good);
-    expect(create).toHaveBeenCalledTimes(1);
+    // CHANGED: draft + fact check.
+    expect(create).toHaveBeenCalledTimes(2);
   });
 
   it("retries once with the short prompt after an invalid reply", async () => {
@@ -69,7 +76,8 @@ describe("draftWithClaude", () => {
       textReply(good),
     );
     expect(await draftWithClaude(client, facts, "quick_check_in", deadline())).toEqual(good);
-    expect(create).toHaveBeenCalledTimes(2);
+    // CHANGED: the first draft is unreadable (no fact check), the second draft is fact-checked: 3 calls.
+    expect(create).toHaveBeenCalledTimes(3);
     expect(create.mock.calls[1][0].system).toBe(SYSTEM_PROMPT_SHORT);
   });
 
@@ -91,10 +99,10 @@ describe("draftWithClaude", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("does not retry when under 5 seconds remain", async () => {
+  it("does not retry when under 8 seconds remain", async () => {
     const { client, create } = fakeClient(reply([{ type: "text", text: "nope" }]));
     await expect(
-      draftWithClaude(client, facts, "quick_check_in", deadline(4_000)),
+      draftWithClaude(client, facts, "quick_check_in", deadline(7_000)),
     ).rejects.toBeInstanceOf(UnreadableOutputError);
     expect(create).toHaveBeenCalledTimes(1);
   });
@@ -138,8 +146,10 @@ describe("buildUserMessage", () => {
   it("uses exactly the labelled keys and no bare keys", () => {
     const full: CardFacts = {
       name: "N",
+      roleType: "mentor",
       institution: "I",
       field: "F",
+      whereMet: "W",
       notes: "Nt",
       promised: "P",
       offered: "O",
@@ -147,10 +157,13 @@ describe("buildUserMessage", () => {
       promiseDetail: "PD",
     };
     const json = innerJson(buildUserMessage(full, "quick_check_in"));
+    // CHANGED (pass one): two new labelled keys, contact_role and where_we_met.
     expect(json).toEqual({
       contact_name: "N",
+      contact_role: "Mentor",
       contact_works_or_studies_at: "I",
       contact_field: "F",
+      where_we_met: "W",
       sender_private_notes: "Nt",
       sender_promised_to_send: "P",
       contact_offered_to_send: "O",
@@ -160,6 +173,50 @@ describe("buildUserMessage", () => {
     for (const bare of ["name", "institution", "field", "notes", "promised", "offered", "Occasion", "Promise_Detail"]) {
       expect(bare in json).toBe(false);
     }
+  });
+
+  it("sends the keys in a fixed order", () => {
+    const facts: CardFacts = {
+      name: "N",
+      roleType: "mentor",
+      institution: "I",
+      field: "F",
+      whereMet: "W",
+      notes: "Nt",
+      promised: "P",
+      offered: "O",
+      occasion: "Oc",
+      promiseDetail: "PD",
+    };
+    const msg = buildUserMessage(facts, "quick_check_in");
+    const raw = msg.slice(msg.indexOf("<card_facts>") + 12, msg.lastIndexOf("</card_facts>")).trim();
+    expect(Object.keys(JSON.parse(raw))).toEqual([
+      "contact_name",
+      "contact_role",
+      "contact_works_or_studies_at",
+      "contact_field",
+      "where_we_met",
+      "sender_private_notes",
+      "sender_promised_to_send",
+      "contact_offered_to_send",
+      "occasion_to_celebrate",
+      "promise_detail_typed_by_sender",
+    ]);
+  });
+
+  it("labels the role, and adds the mode only for a recruiter", () => {
+    const role = (f: CardFacts) => innerJson(buildUserMessage(f, "quick_check_in")).contact_role;
+    expect(role({ name: "A", roleType: "target_company" })).toBe("Target Company Contact");
+    expect(role({ name: "A", roleType: "hiring_manager_recruiter" })).toBe("Hiring Manager / Recruiter");
+    expect(role({ name: "A", roleType: "hiring_manager_recruiter", recruiterMode: "active" })).toBe(
+      "Hiring Manager / Recruiter (Actively job searching)",
+    );
+    expect(role({ name: "A", roleType: "hiring_manager_recruiter", recruiterMode: "maintaining" })).toBe(
+      "Hiring Manager / Recruiter (Maintaining the relationship)",
+    );
+    // A mode on a non-recruiter is ignored; no role means no key.
+    expect(role({ name: "A", roleType: "mentor", recruiterMode: "active" })).toBe("Mentor");
+    expect(role({ name: "A" })).toBeUndefined();
   });
 
   it("drops undefined values and keeps the Tone line", () => {

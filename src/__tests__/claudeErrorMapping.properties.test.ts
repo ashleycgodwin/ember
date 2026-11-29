@@ -36,6 +36,7 @@ import {
 } from "@/lib/claude";
 import { UnreadableOutputError, draftWithClaude } from "@/lib/resurrectDraft";
 import type { CardFacts, Tone } from "@/types/resurrect";
+import { createFakeClaude } from "./helpers/fakeClaude";
 
 const FAKE_KEY = "test-key-not-real";
 const PAIRS = new Set([
@@ -173,18 +174,23 @@ describe("Feature: resurrect, Property 11: request carries no removed parameters
   it("never sends removed parameters or auth headers, across random facts and tones", async () => {
     await fc.assert(
       fc.asyncProperty(factsArb, toneArb, async (facts, tone) => {
-        const create = vi.fn().mockResolvedValue(okMessage);
-        const client = { messages: { create } } as unknown as Anthropic;
+        // CHANGED: a good draft is also fact-checked, so the fake answers by call type.
+        const fake = createFakeClaude();
+        fake.setDefaultDraft(okMessage);
+        const create = fake.create;
+        const client = fake.client;
         const d = createDeadline(DEADLINE_MS);
         try {
           await draftWithClaude(client, facts, tone, d);
         } finally {
           d.clear();
         }
-        expect(create).toHaveBeenCalledTimes(1);
-        const keys = keysDeep(create.mock.calls[0]);
-        for (const bad of FORBIDDEN) expect(keys).not.toContain(bad);
-        expect(keys).not.toContain("headers");
+        expect(create).toHaveBeenCalledTimes(2); // draft + fact check
+        for (const call of create.mock.calls) {
+          const keys = keysDeep(call);
+          for (const bad of FORBIDDEN) expect(keys).not.toContain(bad);
+          expect(keys).not.toContain("headers");
+        }
       }),
       { numRuns: 100 },
     );
@@ -208,14 +214,16 @@ describe("Feature: resurrect, Property 11: both attempts share one 20 second dea
   const facts: CardFacts = { name: "Dr. Mira Okafor" };
   const unusable = { stop_reason: "end_turn", content: [{ type: "text", text: "not json" }] };
 
-  it("retries when 6 seconds are left, on the same signal, and aborts at 20 seconds", async () => {
+  // CHANGED (pass two): the retry threshold is now 8 seconds (a retry can need two calls), so the
+  // first attempt eats 10 seconds (10 left: retry) instead of 14 (6 left under the old 5 s rule).
+  it("retries when 10 seconds are left, on the same signal, and aborts at 20 seconds", async () => {
     vi.useFakeTimers();
     const start = Date.now();
     const signals: AbortSignal[] = [];
     const create = vi.fn(async (_p: unknown, opts: { signal: AbortSignal }) => {
       signals.push(opts.signal);
       if (signals.length === 1) {
-        await vi.advanceTimersByTimeAsync(14_000);
+        await vi.advanceTimersByTimeAsync(10_000);
         return unusable;
       }
       return new Promise((_res, rej) => {
@@ -232,7 +240,7 @@ describe("Feature: resurrect, Property 11: both attempts share one 20 second dea
     expect(create).toHaveBeenCalledTimes(2);
     expect(signals[1]).toBe(signals[0]);
     expect(signals[0].aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(6_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(signals[0].aborted).toBe(true);
     const result = await settled;
     expect(result).toBeInstanceOf(APIUserAbortError);
@@ -241,10 +249,10 @@ describe("Feature: resurrect, Property 11: both attempts share one 20 second dea
     d.clear();
   });
 
-  it("makes no second call when only 4 seconds are left", async () => {
+  it("makes no second call when only 7 seconds are left", async () => {
     vi.useFakeTimers();
     const create = vi.fn(async () => {
-      await vi.advanceTimersByTimeAsync(16_000);
+      await vi.advanceTimersByTimeAsync(13_000);
       return unusable;
     });
     const client = { messages: { create } } as unknown as Anthropic;

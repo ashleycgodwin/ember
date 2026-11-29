@@ -193,9 +193,10 @@ export default function ContactForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <Input
           id={fieldId("institution")}
-          label="Institution"
+          label="Their institution"
           value={values.institution}
           onChange={(e) => set("institution", e.target.value)}
+          hint="Where they work or study."
           autoComplete="off"
         />
         <Input

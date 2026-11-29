@@ -16,6 +16,7 @@ vi.mock("@anthropic-ai/sdk", async (orig) => ({
 import { DELETE, GET, PATCH, POST, PUT } from "@/app/api/resurrect/route";
 import { EXAMPLE_DRAFTS } from "@/lib/resurrectDraft";
 import type { Tone } from "@/types/resurrect";
+import { createFakeClaude, textReply } from "./helpers/fakeClaude";
 
 const FAKE_KEY = "test-key-not-real";
 const TONES: Tone[] = ["quick_check_in", "congratulations", "sending_promise"];
@@ -116,10 +117,11 @@ describe("key present, demo off", () => {
       subject: "Checking in",
       body: "Dear Dr. Okafor,\n\nI would love to hear what you are exploring.\n\nWarm regards.",
     };
-    const create = vi.fn().mockResolvedValue({
-      stop_reason: "end_turn",
-      content: [{ type: "text", text: JSON.stringify(draft) }],
-    });
+    // CHANGED (pass two): the draft is also fact-checked, so the fake answers by call type and the
+    // fact check passes ({"claims":[]}).
+    const fake = createFakeClaude();
+    fake.setDefaultDraft(textReply(draft));
+    const create = fake.create;
     sdkConstructor.mockImplementation(function () {
       return { messages: { create } };
     });
@@ -129,7 +131,7 @@ describe("key present, demo off", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ draft, source: "ai" });
     expect(sdkConstructor).toHaveBeenCalledTimes(1);
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(2); // CHANGED: draft + fact check
   });
 });
 
@@ -182,6 +184,7 @@ describe("validation", () => {
     ["notes", 1000],
     ["promised", 1000],
     ["offered", 1000],
+    ["whereMet", 200],
     ["occasion", 150],
     ["promiseDetail", 150],
   ];
@@ -191,6 +194,28 @@ describe("validation", () => {
     expect(at.status).toBe(200);
     const over = await POST(req(valid({ facts: { name: "Dr. Mira Okafor", [field]: "a".repeat(max + 1) } })));
     await expectCleanError(over, 400, "bad_request");
+  });
+
+  it("accepts a valid role type and recruiter mode", async () => {
+    for (const facts of [
+      { name: "A", roleType: "target_company", whereMet: "Conference" },
+      { name: "A", roleType: "hiring_manager_recruiter", recruiterMode: "active" },
+      { name: "A", roleType: "hiring_manager_recruiter", recruiterMode: "maintaining" },
+    ]) {
+      const res = await POST(req(valid({ facts })));
+      expect(res.status).toBe(200);
+    }
+  });
+
+  it.each([
+    ["unknown roleType", { roleType: "boss" }],
+    ["non-string roleType", { roleType: 3 }],
+    ["bad recruiterMode", { recruiterMode: "sometimes" }],
+    ["non-string recruiterMode", { recruiterMode: true }],
+    ["non-string whereMet", { whereMet: 5 }],
+  ])("returns 400 for %s", async (_label, extra) => {
+    const res = await POST(req(valid({ facts: { name: "A", ...extra } })));
+    await expectCleanError(res, 400, "bad_request");
   });
 
   it("ignores unknown extra properties", async () => {

@@ -39,6 +39,7 @@ const REASONS: RejectReason[] = [
   "pressure_phrase",
   "generic_subject",
   "attachment_claim",
+  "inline_claim",
   "invented_promise",
   "misread_institution",
 ];
@@ -467,7 +468,7 @@ const BUG_FACTS: CardFacts = {
 };
 const BUG_BODY =
   "Thank you for your interest in UCLA and for the conversation we had. As promised, I am sending my resume along with this note, so you can see more of my background. I would welcome any thoughts you have on it, if the timing suits you.";
-const NEW_REASONS = ["attachment_claim", "invented_promise", "misread_institution"];
+const NEW_REASONS = ["attachment_claim", "inline_claim", "invented_promise", "misread_institution"];
 const wrapBody = (middle: string) => `Dear Keanu,\n\n${middle}\n\nWith thanks.`;
 const check = (middle: string, facts: CardFacts) =>
   suggestionCheck({ subject: "Your talk", body: wrapBody(middle) }, facts);
@@ -479,6 +480,8 @@ describe("Feature: resurrect, Property 8: attachment, promise and institution ch
     if (!result.ok) expect(NEW_REASONS).toContain(result.reason);
   });
 
+  // CHANGED (pass one): attachment_claim now fires only when the card holds no promise, so the
+  // bodies below are checked against FACTS (no promise) and then against a promise (accepted).
   it("rejects each kind of claim with its own reason", () => {
     expect(check("I have attached my resume.", FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
     expect(check("My CV is enclosed.", FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
@@ -498,6 +501,73 @@ describe("Feature: resurrect, Property 8: attachment, promise and institution ch
       ok: false,
       reason: "misread_institution",
     });
+  });
+
+  it("accepts attachment wording when the card holds a promise (the person attaches the file)", () => {
+    const withPromise: CardFacts = { ...FACTS, promised: "a copy of my resume" };
+    const withDetail: CardFacts = { ...FACTS, promiseDetail: "my resume" };
+    for (const middle of [
+      "I have attached my resume.",
+      "My CV is enclosed.",
+      "I am sending it along with this email.",
+      "The attachment has my resume.",
+    ]) {
+      expect(check(middle, FACTS)).toEqual({ ok: false, reason: "attachment_claim" });
+      expect(check(middle, withPromise).ok).toBe(true);
+      expect(check(middle, withDetail).ok).toBe(true);
+      // A blank promise counts as no promise.
+      expect(check(middle, { ...FACTS, promised: "  ", promiseDetail: "" })).toEqual({
+        ok: false,
+        reason: "attachment_claim",
+      });
+    }
+  });
+
+  it("inline_claim: says something is below, pasted in, or in this email, with or without a promise", () => {
+    const withPromise: CardFacts = { ...FACTS, promised: "a copy of my resume" };
+    for (const middle of [
+      "Please find my resume below for your reference.",
+      "My resume is pasted below.",
+      "See my resume below.",
+      "I have put my CV below.",
+      "The details are in this email.",
+      "My summary is within the body of this message.",
+      "It is all in this note.",
+      "That is below for your reference.",
+    ]) {
+      expect(check(middle, FACTS)).toEqual({ ok: false, reason: "inline_claim" });
+      expect(check(middle, withPromise)).toEqual({ ok: false, reason: "inline_claim" });
+    }
+    // Curly apostrophes and capitals do not hide it.
+    expect(check("PLEASE FIND MY RESUME BELOW.", FACTS)).toEqual({ ok: false, reason: "inline_claim" });
+  });
+
+  it("inline_claim exact behaviour: only the listed patterns, never a bare 'below'", () => {
+    // Documented behaviour: "below" alone is accepted. It is rejected only after one of
+    // find/see/pasted/copied/included/shared/listed/put within 40 characters and no sentence
+    // end, or in "below for your reference", or after "in/within (the body of) this email/message/note".
+    const accepted = [
+      "The figure below the title was striking.",
+      "I enjoyed the talk about the work below the surface.",
+      "I would be glad to talk below the poster when we next meet.",
+      "I was glad to see your work at the conference.",
+      "I thought about the email you sent last spring.",
+    ];
+    for (const middle of accepted) expect(check(middle, FACTS).ok).toBe(true);
+    // The trigger verb must be in the same sentence as "below".
+    expect(check("Please see my work. The figure below the title was striking.", FACTS).ok).toBe(true);
+  });
+
+  it("invented_promise also catches 'my promise' and 'promised you' when no promise exists", () => {
+    const withPromise: CardFacts = { ...FACTS, promised: "a copy of my resume" };
+    for (const middle of [
+      "I wanted to follow through on my promise.",
+      "I promised you a summary.",
+      "Here is the summary I promised you.",
+    ]) {
+      expect(check(middle, FACTS)).toEqual({ ok: false, reason: "invented_promise" });
+      expect(check(middle, withPromise).ok).toBe(true);
+    }
   });
 
   it("accepts the allowed wordings", () => {
@@ -546,7 +616,7 @@ describe("Feature: resurrect, Property 8: attachment, promise and institution ch
     expect(suggestionCheck(d, FACTS)).toEqual({ ok: false, reason: "invented_promise" });
   });
 
-  const PROMISE_WORDS = ["as promised", "As I promised", "I promised", "i had promised", "AS PROMISED"];
+  const PROMISE_WORDS = ["as promised", "As I promised", "I promised", "i had promised", "AS PROMISED", "my promise"];
   const SAFE_SENTENCES = [
     "Thank you for the conversation.",
     "I am happy to send my resume.",
@@ -588,7 +658,24 @@ describe("Feature: resurrect, Property 8: attachment, promise and institution ch
     );
   });
 
-  it("attachment_claim fires on each listed word placed anywhere", () => {
+  it("attachment_claim never fires when a promise exists, whatever the words", () => {
+    const words = ["attached", "attachment", "attachments", "enclosed", "enclosing", "attaching", "Attached"];
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...words),
+        wordsArb(3),
+        wordsArb(3),
+        fc.constantFrom({ promised: "the dataset" }, { promiseDetail: "my paper" }),
+        (w, a, b, promise) => {
+          const result = check(`${a} ${w} ${b}.`, { ...FACTS, ...promise });
+          expect(result.ok).toBe(true);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it("attachment_claim fires on each listed word placed anywhere (no promise)", () => {
     const words = ["attached", "attachment", "attachments", "enclosed", "enclosing", "attaching", "Attached"];
     fc.assert(
       fc.property(fc.constantFrom(...words), wordsArb(3), wordsArb(3), (w, a, b) => {
@@ -618,5 +705,38 @@ describe("Feature: resurrect, Property 8: attachment, promise and institution ch
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+// ---------- Pass one fixture: the founder's two real drafts ----------
+
+describe("the founder's two real drafts (Keanu Reeves card)", () => {
+  const KEANU: CardFacts = {
+    name: "Keanu Reeves",
+    roleType: "target_company",
+    institution: "UCLA",
+    field: "Criminal Justice",
+    whereMet: "Conference",
+    notes: "Follow up quicker with copy of resume",
+    promised: "a copy of my resume",
+  };
+  const D1 = {
+    subject: "Sending what I promised",
+    body: "Dear Keanu Reeves,\n\nThank you for your interest in my work at UCLA, and I wanted to follow through on my promise to send my resume. Please find my resume below for your reference, and let me know if you would like any additional details if the timing suits you.\n\nWith thanks,",
+  };
+  const D2 = {
+    subject: "Quick check-in",
+    body: "Dear Keanu Reeves,\n\nThank you for your time and the work you do at UCLA. As promised, I wanted to share my resume with you. If it suits you, I would be grateful for any thoughts you might have when you have a moment.\n\nWith thanks,",
+  };
+
+  it("draft one is rejected because it says the resume is below", () => {
+    expect(suggestionCheck(D1, KEANU)).toEqual({ ok: false, reason: "inline_claim" });
+  });
+
+  it("draft two passes the safety check now that the card holds a promise", () => {
+    // suggestionCheck only checks wording rules. Whether D2's meaning is right (for example, it
+    // says "share my resume" without saying it is attached, and greets with the full name) is
+    // judged by PASS TWO's meaning-based fact check, which is not built yet.
+    expect(suggestionCheck(D2, KEANU).ok).toBe(true);
   });
 });

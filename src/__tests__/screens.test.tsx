@@ -130,6 +130,17 @@ describe("ContactForm", () => {
     ]);
   });
 
+  it("labels the institution field 'Their institution' with a hint (Resurrect pass one)", () => {
+    renderForm();
+    const label = qa<HTMLLabelElement>("label").find((l) => l.textContent?.trim().startsWith("Their institution"));
+    expect(label).toBeDefined();
+    expect(qa<HTMLLabelElement>("label").some((l) => l.textContent?.trim() === "Institution")).toBe(false);
+    const input = document.getElementById(label!.htmlFor) as HTMLInputElement;
+    expect(container.textContent).toContain("Where they work or study.");
+    const hintId = input.getAttribute("aria-describedby");
+    expect(hintId).toBeTruthy();
+    expect(document.getElementById(hintId!.split(" ")[0])?.textContent).toBe("Where they work or study.");
+  });
   it("starts with today as the last contact date (REQ-4.2)", () => {
     renderForm();
     expect(qa<HTMLInputElement>('input[type="date"]').at(-1)!.value).toBe(todayISO());
