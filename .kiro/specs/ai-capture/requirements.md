@@ -1,3 +1,5 @@
+Status: planned for the next version. Not built for Kiroween 2026. Current decay and The Ashes behavior is covered by the card-file-core spec.
+
 # Requirements Document
 
 ## Introduction
