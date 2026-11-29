@@ -160,6 +160,26 @@
         "executionId": "0f3a016c-0949-4ceb-9713-53fedb3fff1c",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795566246586
+      },
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966866469
+      },
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966910671
+      },
+      {
+        "executionId": "039ccaf5-533d-42da-9a77-af48d9a9c82e",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795967200747
+      },
+      {
+        "executionId": "039ccaf5-533d-42da-9a77-af48d9a9c82e",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795967249475
       }
     ],
     "4.3 Write tests for the safety check and example drafts": [
@@ -510,6 +530,37 @@
         "executionId": "9fb2ab77-8a05-4748-a28e-ee518f2d9ce9",
         "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
         "timestamp": 1795731000740
+      }
+    ],
+    "12.1 Checkpoint - full verification with DEMO_MODE": [
+      {
+        "executionId": "ca5a2dbd-d98a-480d-ad49-0d66a8a51a3b",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795880914759
+      },
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966866383
+      },
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966911500
+      }
+    ],
+    "12. Final checkpoint and founder steps": [
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966911535
+      }
+    ],
+    "12.2 OPTIONAL, FOR THE FOUNDER (manual, no code): try one real AI draft": [
+      {
+        "executionId": "ef8fc3f2-9c62-416b-ba43-5df7931233e9",
+        "chatSessionId": "sess_23b78aa7-8652-43c7-acb9-c39bd046b471",
+        "timestamp": 1795966912107
       }
     ]
   }

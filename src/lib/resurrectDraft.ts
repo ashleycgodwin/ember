@@ -119,8 +119,7 @@ export const EXAMPLE_DRAFTS: Record<Tone, (name: string) => Draft> = {
     ]),
   sending_promise: (name) =>
     example("Sending what I promised", name, [
-      "I am writing to follow up on what I promised.",
-      "Thank you for your patience.",
+      "I am writing to follow up on what I promised to send.",
       "I would be glad to hear your thoughts whenever you have time.",
     ]),
 };

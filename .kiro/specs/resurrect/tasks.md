@@ -241,14 +241,14 @@ Language: TypeScript (Next.js 16, React 19). Tests use Vitest and fast-check. Th
     - After `npm run build`, search `.next/static` for the key name and the test key value, and expect no match (skip with a clear message if there is no build output).
     - **Validates: Requirements 7.2, 7.3, 12.13, 21.10**
 
-- [ ] 12. Final checkpoint and founder steps
-  - [ ] 12.1 Checkpoint - full verification with DEMO_MODE
+- [x] 12. Final checkpoint and founder steps
+  - [x] 12.1 Checkpoint - full verification with DEMO_MODE
     - Run `npm run lint`, `npx tsc --noEmit`, `npm test` and `npm run build`; all must finish with zero errors.
     - With `DEMO_MODE=true` in `.env.local` (no key), walk the hand-test script in Requirement 22 (steps 22.2 to 22.10, 22.13 to 22.16) in the browser, and also the missing-key step 22.11 by removing `DEMO_MODE`. Report each step as pass or fail in plain English. Do not use a real key in this task.
     - Check guardrails in all new copy: only allowed academic fields; none of the words KOL, key opinion leader, HCP, pharma, medical, clinical, patient, MSL, medical affairs; no guilt-trippy phrasing.
     - Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 19.5, 19.6, 19.7, 19.8, 19.9, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11, 22.13, 22.14, 22.15, 22.16_
-  - [ ]* 12.2 OPTIONAL, FOR THE FOUNDER (manual, no code): try one real AI draft
+  - [x]* 12.2 OPTIONAL, FOR THE FOUNDER (manual, no code): try one real AI draft
     - Put your own `ANTHROPIC_API_KEY` in `.env.local` (never in any other file), remove `DEMO_MODE`, restart the dev server, open a Cooling or Smoldering card that has notes, a promise and an offer, and press Resurrect. Check the draft is under 120 words and mentions only what the card says (Requirement 22.12).
     - This step is not needed for acceptance and no other task depends on it.
     - _Requirements: 22.12_
