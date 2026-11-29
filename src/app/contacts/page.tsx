@@ -1,5 +1,6 @@
 import PageShell from "@/components/ui/PageShell";
 import ClientOnly from "@/components/ui/ClientOnly";
+import SampleSeeder from "@/components/samples/SampleSeeder";
 import CardFile from "@/components/card/CardFile";
 
 export const metadata = { title: "Card File · Ember" };
@@ -12,6 +13,7 @@ export default function ContactsPage() {
       width="max-w-4xl"
     >
       <ClientOnly>
+        <SampleSeeder />
         <CardFile />
       </ClientOnly>
     </PageShell>

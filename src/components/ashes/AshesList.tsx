@@ -9,6 +9,8 @@ import { ROLE_LABELS } from "@/types/contact";
 import { setCardFocus } from "@/lib/cardFocus";
 import Button from "@/components/ui/Button";
 import { useResurrectPanel } from "@/hooks/useResurrectPanel";
+import SampleNotice from "@/components/samples/SampleNotice";
+import SampleBadge from "@/components/samples/SampleBadge";
 
 /** The Ashes: connections that have gone quiet, each one a click away from glowing again */
 export default function AshesList() {
@@ -28,6 +30,7 @@ export default function AshesList() {
   return (
     <div className="flex flex-col gap-6">
       {resurrectPanel}
+      <SampleNotice />
       <p role="status" className="min-h-5 text-sm text-amber-200">
         {message}
       </p>
@@ -37,6 +40,12 @@ export default function AshesList() {
           The Ashes are quiet. No dormant contacts right now.
         </p>
       ) : (
+        <>
+        <p className="text-muted text-sm">
+          <strong className="text-[#f5f0e8]">Resurrect</strong> drafts a follow-up message for you.{" "}
+          <strong className="text-[#f5f0e8]">Log interaction</strong> is for when you&apos;ve already
+          been in touch, and brings the card back to Glowing straight away.
+        </p>
         <ul className="flex flex-col gap-4">
           {dormant.map((contact) => (
             <li
@@ -51,6 +60,7 @@ export default function AshesList() {
                 >
                   {contact.name}
                 </Link>
+                {contact.sample && <SampleBadge className="ml-2 align-middle" />}
                 <p className="text-muted text-sm">
                   {[ROLE_LABELS[contact.roleType], contact.institution]
                     .filter(Boolean)
@@ -69,19 +79,21 @@ export default function AshesList() {
                 Resurrect
               </Button>
               <Button
-                aria-label={`Rekindle ${contact.name}`}
+                variant="secondary"
+                aria-label={`Log interaction with ${contact.name}`}
                 onClick={() => {
                   logInteraction(contact.id);
                   setCardFocus(contact.id);
                   setMessage(`Rekindled ${contact.name}. They're glowing again in your card file.`);
                 }}
               >
-                Rekindle
+                Log interaction
               </Button>
               </div>
             </li>
           ))}
         </ul>
+        </>
       )}
     </div>
   );

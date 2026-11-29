@@ -26,6 +26,8 @@ export interface Contact {
   offered?: string;
   lastContactDate: string; // ISO date string
   thresholdOverride?: number; // days — overrides global default for this card
+  /** True for the demo cards a first-time visitor sees. "Clear samples" removes them. */
+  sample?: boolean;
   createdAt: string;
   updatedAt: string;
 }

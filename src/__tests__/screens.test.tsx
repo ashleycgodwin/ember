@@ -386,7 +386,7 @@ describe("AshesList", () => {
     expect(container.textContent).toContain("Resting Contact");
     expect(container.textContent).not.toContain("Fresh Contact");
 
-    click(q('button[aria-label="Rekindle Resting Contact"]'));
+    click(q('button[aria-label="Log interaction with Resting Contact"]'));
     expect(container.textContent).toContain("The Ashes are quiet.");
 
     const updated = loadContacts().find((c) => c.id === dormant.id)!;

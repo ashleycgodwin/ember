@@ -12,6 +12,7 @@ import SearchBar from "@/components/ui/SearchBar";
 import Button, { buttonClasses } from "@/components/ui/Button";
 import { useResurrectPanel } from "@/hooks/useResurrectPanel";
 import { isResurrectable } from "@/lib/resurrect";
+import SampleNotice from "@/components/samples/SampleNotice";
 
 /** The main screen: search box, "Add contact", and the spinning card file */
 export default function CardFile() {
@@ -53,6 +54,7 @@ export default function CardFile() {
 
   return (
     <div className="flex flex-col gap-10">
+      <SampleNotice />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchBar value={query} onChange={setQuery} />
         <Link href="/contacts/new" className={buttonClasses("primary")}>

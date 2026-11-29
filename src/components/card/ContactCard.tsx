@@ -3,6 +3,7 @@ import type { Contact, CardState } from "@/types/contact";
 import type { ThresholdConfig } from "@/types/settings";
 import { getCardState, daysSinceContact } from "@/lib/aging";
 import { ROLE_LABELS } from "@/types/contact";
+import SampleBadge from "@/components/samples/SampleBadge";
 
 // ─── State display metadata ───────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ export default function ContactCard({
         ? {
             role: "button" as const,
             tabIndex: isActive ? 0 : -1,
-            "aria-label": `${contact.name}${contact.institution ? `, ${contact.institution}` : ""}. ${roleLabel}. Last contact ${daysLabel}. State: ${meta.label}. Press Enter to open.`,
+            "aria-label": `${contact.sample ? "Sample card. " : ""}${contact.name}${contact.institution ? `, ${contact.institution}` : ""}. ${roleLabel}. Last contact ${daysLabel}. State: ${meta.label}. Press Enter to open.`,
             onClick,
             onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -127,6 +128,7 @@ export default function ContactCard({
           {contact.name}
         </h2>
 
+        {contact.sample && <SampleBadge className="flex-shrink-0" />}
         {/* State badge */}
         <span
           className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.badgeClass}`}

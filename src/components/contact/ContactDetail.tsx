@@ -14,6 +14,7 @@ import { useResurrectPanel } from "@/hooks/useResurrectPanel";
 import ContactCard from "@/components/card/ContactCard";
 import Button, { buttonClasses } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import SampleBadge from "@/components/samples/SampleBadge";
 
 const STATE_LABELS = {
   glowing: "Glowing",
@@ -64,6 +65,11 @@ export default function ContactDetail({ contact }: { contact: Contact }) {
         >
           {contact.name}
         </h1>
+        {contact.sample && (
+          <p className="text-muted mt-2 flex items-center gap-2 text-sm">
+            <SampleBadge /> This is a sample card. You can clear all samples from the card file.
+          </p>
+        )}
       </div>
 
       {/* The visual card is a decoration here: every detail is in the list below */}

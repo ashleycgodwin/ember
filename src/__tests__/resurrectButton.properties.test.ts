@@ -409,10 +409,10 @@ describe("Resurrect button examples", () => {
     expect(resurrectButtons().length).toBe(0);
   });
 
-  it("The Ashes: Resurrect sits beside Rekindle on each row", () => {
+  it("The Ashes: Resurrect sits beside Log interaction on each row", () => {
     seedContact({ name: "Dmitri Volkov", lastContactDate: daysAgo(500) });
     mount(createElement(AshesList));
     expect(resurrectButtons()[0].getAttribute("aria-label")).toBe("Resurrect Dmitri Volkov");
-    expect(container.querySelector('button[aria-label="Rekindle Dmitri Volkov"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Log interaction with Dmitri Volkov"]')).not.toBeNull();
   });
 });
