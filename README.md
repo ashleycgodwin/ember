@@ -9,8 +9,7 @@ Ember is a resurrected Rolodex. It's a spinning card file for your advisors, com
 - **Live app:** https://ember-beta-fawn.vercel.app
 - **Website:** https://keepitlit.tech
 
-> **Screenshot placeholder:** a screenshot of the card file, showing cards from Glowing to Smoldering, goes here.
-> Save it as `docs/screenshots/card-file.png`, then replace this note with `![The Ember card file](docs/screenshots/card-file.png)`.
+![The Ember card file, showing a sample card for Johnny Utah in the Cooling state, the sample-cards notice and the note that cards are saved only in this browser](docs/images/ember-card-file.png)
 
 ## How it works
 
