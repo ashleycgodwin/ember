@@ -1,6 +1,7 @@
 import PageShell from "@/components/ui/PageShell";
 import ClientOnly from "@/components/ui/ClientOnly";
 import SettingsForm from "@/components/settings/SettingsForm";
+import StorageNote from "@/components/ui/StorageNote";
 
 export const metadata = { title: "Settings · Ember" };
 
@@ -13,6 +14,7 @@ export default function SettingsPage() {
       <ClientOnly>
         <SettingsForm />
       </ClientOnly>
+      <StorageNote className="mt-4" />
     </PageShell>
   );
 }
